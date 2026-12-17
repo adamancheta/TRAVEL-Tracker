@@ -1,0 +1,623 @@
+<title>Logan Cheap US Flights</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: an airport departures board. Controls strip, one dense row per destination, details wrap under on phones. */
+:root {
+  --bg: #edf2f7;
+  --panel: #ffffff;
+  --ink: #102a43;
+  --muted: #587089;
+  --line: #d3dde8;
+  --accent: #0b6bcb;
+  --accent-ink: #ffffff;
+  --led: #102a43;
+  --deal: #1f7a4d;
+  --deal-bg: #e1f3e9;
+  --new-bg: #e6f1fc;
+  --lo: #1f6fd1; --mid: #e4e9ef; --hi: #c2410c;
+  --display: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  --body: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  --mono: "Overpass Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #08111f; --panel: #0f1b2e; --ink: #e4ecf6; --muted: #8b9cb4; --line: #1f2f48;
+    --accent: #5cb3ff; --accent-ink: #04121f; --led: #ffd166; --deal: #6fdc9f; --deal-bg: #12301f; --new-bg: #0f2740;
+    --lo: #6aa8f2; --mid: #2a3a52; --hi: #f2925c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #08111f; --panel: #0f1b2e; --ink: #e4ecf6; --muted: #8b9cb4; --line: #1f2f48;
+  --accent: #5cb3ff; --accent-ink: #04121f; --led: #ffd166; --deal: #6fdc9f; --deal-bg: #12301f; --new-bg: #0f2740;
+  --lo: #6aa8f2; --mid: #2a3a52; --hi: #f2925c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1140px; margin: 0 auto; display: grid; gap: 20px; }
+nav.tabs { display: flex; gap: 6px; font-family: var(--mono); font-size: 13px; }
+nav.tabs a { color: var(--muted); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; }
+nav.tabs a[aria-current] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 5vw, 44px); line-height: 1.05; margin: 4px 0 0; text-wrap: balance; letter-spacing: -.01em; }
+h1 span { color: var(--accent); }
+.clock { font-family: var(--mono); color: var(--led); font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.clock small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; }
+
+.controls { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label, .field .lbl { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.field output { font-family: var(--mono); color: var(--ink); font-weight: 600; min-width: 4.5ch; }
+.inline { display: flex; gap: 10px; align-items: center; }
+input[type=range] { width: 160px; accent-color: var(--accent); }
+input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+select, input[type=date] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.spacer { flex: 1 1 0; }
+button { font: inherit; cursor: pointer; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 10px 18px; font-family: var(--display); font-weight: 800; letter-spacing: .02em; display: inline-flex; align-items: center; gap: 8px; }
+.btn:disabled { opacity: .6; cursor: progress; }
+.btn svg { width: 16px; height: 16px; }
+.btn.spin svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ghost { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 9px 12px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.status { font-family: var(--mono); font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.status b { color: var(--ink); font-weight: 600; }
+.status .err { color: var(--accent); }
+
+.board { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.row { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,.55fr) minmax(0,.55fr) minmax(0,1fr) minmax(0,1.05fr) minmax(0,1fr) auto; gap: 8px 16px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); }
+#rows .row:first-child { border-top: 1px solid var(--line); }
+.row.head { border-top: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-block: 10px; background: var(--bg); }
+.row.new { background: var(--new-bg); }
+.dest { min-width: 0; }
+.dest strong { font-family: var(--display); font-weight: 800; font-size: 18px; display: block; line-height: 1.2; }
+.dest .code { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 600; margin-left: 6px; }
+.dest p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--led); font-size: 16px; }
+.num small { display: block; color: var(--muted); font-weight: 400; font-size: 11.5px; }
+.dates { min-width: 0; font-size: 13.5px; line-height: 1.35; }
+.dates b { font-family: var(--mono); font-weight: 600; color: var(--ink); display: block; font-variant-numeric: tabular-nums; }
+.dates small { display: block; color: var(--muted); font-size: 12px; }
+.dates a { color: var(--accent); font-size: 12.5px; font-weight: 600; text-decoration: none; }
+.dates a:hover { text-decoration: underline; }
+.carriers { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.carriers a, .carriers span { font-size: 12.5px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.carriers a:hover { border-color: var(--accent); color: var(--accent); }
+.pill { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-radius: 4px; padding: 3px 8px; white-space: nowrap; justify-self: end; }
+.pill.deal { background: var(--deal-bg); color: var(--deal); }
+.pill.fresh { background: var(--accent); color: var(--accent-ink); }
+.pill.std { color: var(--muted); border: 1px solid var(--line); }
+/* Price vs. average scale: track spans the typical low..high fare, tick = average, dot = estimate */
+.vs { min-width: 0; display: grid; gap: 4px; }
+.scale { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--lo) 55%, var(--mid)), var(--mid) 50%, color-mix(in srgb, var(--hi) 55%, var(--mid))); }
+.scale .avg { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--muted); border-radius: 1px; }
+.scale .dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.scale .dot.lo { background: var(--lo); } .scale .dot.hi { background: var(--hi); } .scale .dot.eq { background: var(--muted); }
+.vs .lbl { font-size: 12.5px; color: var(--ink); font-weight: 600; }
+.vs .ends { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.date-in { display: none; gap: 8px; align-items: center; } .date-in.on { display: flex; }
+
+.week { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; }
+.week[hidden] { display: none; }
+.week h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 17px; }
+.week .sum { margin: 0; color: var(--muted); font-size: 13.5px; }
+.week .sum b { color: var(--ink); }
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.day { border-radius: 8px; padding: 8px 6px; text-align: center; font-family: var(--mono); border: 2px solid transparent; }
+.day .wd { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.day .dd { font-size: 13px; font-weight: 600; color: var(--ink); }
+.day .pc { font-size: 13px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.day.best { border-color: var(--lo); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 22px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.rt { overflow-x: auto; }
+.rt table { border-collapse: separate; border-spacing: 4px; font-family: var(--mono); font-size: 12.5px; }
+.rt th { font-weight: 600; color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; white-space: nowrap; text-align: center; }
+.rt tbody th { text-align: left; color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.rt th.sel { color: var(--accent); }
+.rt td { padding: 0; }
+.rt td button { width: 100%; min-width: 64px; border: 2px solid transparent; border-radius: 6px; padding: 6px 4px; font: inherit; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rt td button:hover { border-color: var(--muted); }
+.rt td.best button { border-color: var(--lo); }
+.empty { padding: 32px 16px; text-align: center; color: var(--muted); }
+.note { color: var(--muted); font-size: 13px; max-width: 76ch; margin: 0; }
+
+@media (max-width: 760px) {
+  .row { grid-template-columns: 1fr auto; }
+  .row.head { display: none; }
+  .dest { grid-column: 1; grid-row: 1; }
+  .pill { grid-column: 2; grid-row: 1; align-self: start; }
+  .num.time { grid-row: 2; grid-column: 1; }
+  .num.fare { grid-row: 2; grid-column: 2; text-align: right; }
+  .dates, .carriers, .vs { grid-column: 1 / -1; }
+  input[type=range] { width: 130px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn.spin svg { animation: none; } }
+</style>
+
+<div class="wrap">
+  <!--NAV-->
+  <header>
+    <div>
+      <div class="eyebrow">Departing Boston Logan · BOS</div>
+      <h1 id="h1">Cheap flights</h1>
+    </div>
+    <div class="clock" id="clock">--:--<small id="date">&nbsp;</small></div>
+  </header>
+
+  <section class="controls" aria-label="Filters">
+    <div class="field">
+      <label for="budget">Max round-trip fare</label>
+      <div class="inline"><input type="range" id="budget" step="25"><output id="budgetOut"></output></div>
+    </div>
+    <div class="field">
+      <label for="when">When</label>
+      <div class="inline">
+        <select id="when">
+          <option value="best">Cheapest dates (plan ahead)</option>
+          <option value="7">Leave in the next 7 days</option>
+          <option value="14">Leave in the next 14 days</option>
+          <option value="30">Leave in the next 30 days</option>
+          <option value="custom">Custom dates</option>
+        </select>
+        <span class="date-in" id="customBox"><input type="date" id="from" aria-label="Leave on or after"> <span aria-hidden="true">to</span> <input type="date" id="to" aria-label="Leave on or before"></span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="nights">Trip length</label>
+      <select id="nights"><option value="auto">Auto (typical for each place)</option></select>
+    </div>
+    <div class="field">
+      <label for="region">Region</label>
+      <select id="region"></select>
+    </div>
+    <div class="field">
+      <span class="lbl">Stops</span>
+      <label class="inline" for="nonstop" style="font-family:var(--body);font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink)"><input type="checkbox" id="nonstop"> Nonstop only</label>
+    </div>
+    <div class="field">
+      <label for="sort">Sort</label>
+      <select id="sort">
+        <option value="fare">Cheapest first</option>
+        <option value="time">Shortest flight</option>
+        <option value="value">Best $ per flight hour</option>
+      </select>
+    </div>
+    <div class="spacer"></div>
+    <button class="ghost" id="reset" type="button">Reset list</button>
+    <button class="btn" id="refresh" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+      <span>Refresh destinations</span>
+    </button>
+  </section>
+
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <section class="week" id="week" hidden aria-label="Round-trip fares by departure day and trip length">
+    <h2 id="weekTitle">Fares by departure day</h2>
+    <p class="sum" id="weekSum"></p>
+    <div class="rt" id="days"></div>
+    <div class="legend"><span><i style="background:color-mix(in srgb,var(--lo) 60%,var(--mid))"></i>Below average</span><span><i style="background:var(--mid)"></i>About average</span><span><i style="background:color-mix(in srgb,var(--hi) 60%,var(--mid))"></i>Above average</span><span>% = estimated round-trip fare vs. each route's average round trip, averaged over the destinations shown. Click a cell to use that trip length.</span></div>
+  </section>
+
+  <div class="board" role="table" aria-label="Destinations">
+    <div class="row head" role="row">
+      <div role="columnheader">Destination</div>
+      <div role="columnheader">Flight</div>
+      <div role="columnheader">Round trip</div>
+      <div role="columnheader">Vs. average</div>
+      <div role="columnheader" id="datesHead">Cheapest dates</div>
+      <div role="columnheader">Airlines</div>
+      <div role="columnheader">Status</div>
+    </div>
+    <div id="rows"></div>
+  </div>
+
+  <p class="note" id="note"></p>
+</div>
+
+<script>
+const MODE = "us" === "us" ? "us" : "intl";
+
+const AIRLINES = {
+  "JetBlue": "https://www.jetblue.com", "Delta": "https://www.delta.com", "American": "https://www.aa.com",
+  "United": "https://www.united.com", "Southwest": "https://www.southwest.com", "Frontier": "https://www.flyfrontier.com",
+  "Alaska": "https://www.alaskaair.com", "Breeze": "https://www.flybreeze.com", "Sun Country": "https://www.suncountry.com",
+  "Hawaiian": "https://www.hawaiianairlines.com", "Air Canada": "https://www.aircanada.com", "Porter": "https://www.flyporter.com",
+  "Icelandair": "https://www.icelandair.com", "Aer Lingus": "https://www.aerlingus.com", "TAP Air Portugal": "https://www.flytap.com",
+  "Azores Airlines": "https://www.azoresairlines.pt", "British Airways": "https://www.britishairways.com", "Virgin Atlantic": "https://www.virginatlantic.com",
+  "Air France": "https://www.airfrance.us", "KLM": "https://www.klm.us", "Lufthansa": "https://www.lufthansa.com", "Iberia": "https://www.iberia.com",
+  "ITA Airways": "https://www.ita-airways.com", "Swiss": "https://www.swiss.com", "Turkish Airlines": "https://www.turkishairlines.com",
+  "Emirates": "https://www.emirates.com", "Qatar Airways": "https://www.qatarairways.com", "Aeromexico": "https://www.aeromexico.com",
+  "Avianca": "https://www.avianca.com", "Copa": "https://www.copaair.com", "LATAM": "https://www.latamairlines.com",
+  "Japan Airlines": "https://www.jal.com", "Korean Air": "https://www.koreanair.com", "Cathay Pacific": "https://www.cathaypacific.com",
+  "EL AL": "https://www.elal.com", "Bahamasair": "https://www.bahamasair.com"
+};
+
+const CONFIG = {
+  us: {
+    title: "US", h1: 'Cheap US flights <span>coast to coast</span>',
+    regions: { ne: "Northeast & Mid-Atlantic", south: "South & Florida", midwest: "Midwest & Mountain", west: "West Coast & Southwest", islands: "Hawaii & Puerto Rico" },
+    budget: [100, 900, 900], deal: { ne: 130, south: 160, midwest: 180, west: 240, islands: 300 },
+    plan: r => [21, { west: 4, islands: 6 }[r] || 3],
+    scope: "within the United States (including Puerto Rico and Hawaii)",
+    note: "Fares are typical round-trip economy prices from BOS, not live quotes. Basic economy is often the cheapest fare and usually leaves out a carry-on bag and seat selection. Cheapest dates leave on a Tuesday or Wednesday about 3 weeks out, the usual sweet spot for domestic fares, and skip Thanksgiving week, Dec 19 to Jan 4, Massachusetts February vacation week, and early July.",
+    dates: "booked about 3 weeks ahead",
+    data: [
+      { city: "New York", place: "NY", code: "JFK", region: "ne", hours: 1.25, stops: 0, fareLow: 89, fareHigh: 200, airlines: ["JetBlue","Delta","American"], why: "Hourly shuttles; cheap enough for a spur-of-the-moment weekend." },
+      { city: "Washington", place: "DC", code: "DCA", region: "ne", hours: 1.75, stops: 0, fareLow: 99, fareHigh: 230, airlines: ["JetBlue","American","Delta"], why: "Free Smithsonian museums and holiday lights on the Mall." },
+      { city: "Raleigh-Durham", place: "NC", code: "RDU", region: "south", hours: 2.0, stops: 0, fareLow: 109, fareHigh: 240, airlines: ["JetBlue","Delta","American"], why: "Barbecue, college towns, and mild winter weather." },
+      { city: "Detroit", place: "MI", code: "DTW", region: "midwest", hours: 2.25, stops: 0, fareLow: 129, fareHigh: 280, airlines: ["Delta"], why: "Motown Museum, a revived downtown, and cheap hotels." },
+      { city: "Charleston", place: "SC", code: "CHS", region: "south", hours: 2.5, stops: 0, fareLow: 139, fareHigh: 300, airlines: ["JetBlue","Delta"], why: "Lowcountry food and historic streets without summer crowds." },
+      { city: "Atlanta", place: "GA", code: "ATL", region: "south", hours: 2.75, stops: 0, fareLow: 119, fareHigh: 260, airlines: ["Delta","Southwest","Frontier"], why: "Delta's hub keeps fares low; great food scene on the BeltLine." },
+      { city: "Nashville", place: "TN", code: "BNA", region: "south", hours: 2.75, stops: 0, fareLow: 129, fareHigh: 280, airlines: ["Southwest","JetBlue","American"], why: "Free live music on Broadway every night." },
+      { city: "Chicago", place: "IL", code: "ORD", region: "midwest", hours: 2.75, stops: 0, fareLow: 119, fareHigh: 260, airlines: ["United","American","JetBlue"], why: "Deep dish, the Art Institute, cheap midweek hotels." },
+      { city: "Minneapolis", place: "MN", code: "MSP", region: "midwest", hours: 3.0, stops: 0, fareLow: 159, fareHigh: 320, airlines: ["Delta","Sun Country"], why: "Lakes, a strong arts scene, and the Holidazzle winter market." },
+      { city: "Orlando", place: "FL", code: "MCO", region: "south", hours: 3.0, stops: 0, fareLow: 99, fareHigh: 240, airlines: ["JetBlue","Southwest","Frontier"], why: "One of the cheapest warm-weather escapes from Boston." },
+      { city: "Tampa", place: "FL", code: "TPA", region: "south", hours: 3.2, stops: 0, fareLow: 109, fareHigh: 250, airlines: ["JetBlue","Southwest","Delta"], why: "Gulf beaches at St. Pete and Clearwater, 30 minutes away." },
+      { city: "Fort Lauderdale", place: "FL", code: "FLL", region: "south", hours: 3.3, stops: 0, fareLow: 109, fareHigh: 260, airlines: ["JetBlue","Delta"], why: "Beach in 3 hours, and cheaper than flying into Miami." },
+      { city: "Miami", place: "FL", code: "MIA", region: "south", hours: 3.5, stops: 0, fareLow: 129, fareHigh: 290, airlines: ["American","JetBlue"], why: "South Beach, Little Havana, and Art Basel in early December." },
+      { city: "New Orleans", place: "LA", code: "MSY", region: "south", hours: 3.75, stops: 0, fareLow: 159, fareHigh: 330, airlines: ["JetBlue","Delta"], why: "Live jazz every night; go before Mardi Gras prices spike." },
+      { city: "San Juan", place: "PR", code: "SJU", region: "islands", hours: 4.0, stops: 0, fareLow: 179, fareHigh: 400, airlines: ["JetBlue","Delta"], why: "Caribbean beaches with no passport needed." },
+      { city: "Austin", place: "TX", code: "AUS", region: "south", hours: 4.25, stops: 0, fareLow: 169, fareHigh: 340, airlines: ["JetBlue","American","Delta"], why: "Tacos, live music, and warm winter days." },
+      { city: "Denver", place: "CO", code: "DEN", region: "midwest", hours: 4.75, stops: 0, fareLow: 179, fareHigh: 360, airlines: ["United","Southwest","Frontier"], why: "Gateway to Rockies ski towns at a fraction of Aspen prices." },
+      { city: "Salt Lake City", place: "UT", code: "SLC", region: "midwest", hours: 5.0, stops: 0, fareLow: 219, fareHigh: 420, airlines: ["Delta"], why: "Ten ski resorts within an hour of the airport." },
+      { city: "Phoenix", place: "AZ", code: "PHX", region: "west", hours: 5.5, stops: 0, fareLow: 199, fareHigh: 400, airlines: ["American","JetBlue"], why: "Desert hikes and 70°F winter days; Sedona is 2 hours north." },
+      { city: "Las Vegas", place: "NV", code: "LAS", region: "west", hours: 5.75, stops: 0, fareLow: 179, fareHigh: 380, airlines: ["JetBlue","Delta","Frontier"], why: "Cheap midweek rooms and a jump-off for Zion and Red Rock." },
+      { city: "Los Angeles", place: "CA", code: "LAX", region: "west", hours: 6.25, stops: 0, fareLow: 199, fareHigh: 420, airlines: ["JetBlue","Delta","American","United","Alaska"], why: "Lots of competition on this route keeps coast-to-coast fares low." },
+      { city: "Seattle", place: "WA", code: "SEA", region: "west", hours: 6.25, stops: 0, fareLow: 199, fareHigh: 420, airlines: ["Alaska","Delta","JetBlue"], why: "Pike Place, ferries to the islands, and coffee everywhere." },
+      { city: "San Diego", place: "CA", code: "SAN", region: "west", hours: 6.3, stops: 0, fareLow: 219, fareHigh: 450, airlines: ["JetBlue","Alaska","Delta"], why: "The most reliable winter sunshine in the country." },
+      { city: "San Francisco", place: "CA", code: "SFO", region: "west", hours: 6.5, stops: 0, fareLow: 199, fareHigh: 440, airlines: ["JetBlue","United","Alaska","Delta"], why: "Day trips to Napa, Muir Woods and Point Reyes." },
+      { city: "Honolulu", place: "HI", code: "HNL", region: "islands", hours: 11.5, stops: 1, fareLow: 499, fareHigh: 900, airlines: ["Hawaiian","Alaska","Delta","United"], why: "Hawaii is cheapest in the gap between New Year's and spring break." }
+    ]
+  },
+  intl: {
+    title: "International", h1: 'Cheap international flights <span>anywhere</span>',
+    regions: { canada: "Canada", carib: "Caribbean & Mexico", europe: "Europe", latam: "Central & South America", asia: "Asia & Pacific", afme: "Africa & Middle East" },
+    budget: [150, 1600, 1600], deal: { canada: 260, carib: 330, europe: 500, latam: 480, afme: 800, asia: 900 },
+    plan: r => ({ canada: [30, 3], carib: [45, 5], latam: [50, 7], europe: [60, 7], afme: [75, 9], asia: [80, 10] })[r] || [50, 7],
+    scope: "outside the United States (Puerto Rico and Hawaii count as domestic, so leave them out)",
+    note: "Fares are typical round-trip economy prices from BOS, not live quotes. Basic economy is often the cheapest fare and usually leaves out a carry-on bag and seat selection. Cheapest dates leave on a Tuesday or Wednesday, booked about a month ahead for Canada, 6 to 8 weeks for the Caribbean and Mexico, and 2 to 3 months for Europe and farther. They skip Thanksgiving week, Dec 19 to Jan 4, Massachusetts February vacation week and, for Europe, peak summer. You need a valid passport for every destination here.",
+    dates: "booked about 1 month ahead for Canada, 6-8 weeks for Caribbean/Mexico, 2-3 months for Europe and long-haul",
+    data: [
+      { city: "Halifax", place: "Canada", code: "YHZ", region: "canada", hours: 1.5, stops: 0, fareLow: 249, fareHigh: 450, airlines: ["Air Canada","Porter"], why: "Lobster, a lively waterfront, and Peggy's Cove lighthouse." },
+      { city: "Montreal", place: "Canada", code: "YUL", region: "canada", hours: 1.4, stops: 0, fareLow: 199, fareHigh: 380, airlines: ["Air Canada","Porter"], why: "European feel without the ocean crossing; bagels and poutine." },
+      { city: "Toronto", place: "Canada", code: "YYZ", region: "canada", hours: 1.8, stops: 0, fareLow: 199, fareHigh: 380, airlines: ["Air Canada","Porter","American"], why: "Big-city food at a discount thanks to the weaker Canadian dollar." },
+      { city: "Bermuda", place: "Bermuda", code: "BDA", region: "carib", hours: 2.0, stops: 0, fareLow: 299, fareHigh: 600, airlines: ["JetBlue","Delta"], why: "Pink-sand beaches 2 hours away; winter is the cheap season." },
+      { city: "Nassau", place: "Bahamas", code: "NAS", region: "carib", hours: 3.25, stops: 0, fareLow: 299, fareHigh: 560, airlines: ["JetBlue"], why: "Quick hop to turquoise water; day trips to the Exumas." },
+      { city: "Cancún", place: "Mexico", code: "CUN", region: "carib", hours: 4.25, stops: 0, fareLow: 279, fareHigh: 550, airlines: ["JetBlue","Delta","American"], why: "Cenotes, Tulum ruins, and lots of nonstop flights." },
+      { city: "Punta Cana", place: "Dominican Republic", code: "PUJ", region: "carib", hours: 4.25, stops: 0, fareLow: 299, fareHigh: 580, airlines: ["JetBlue","American"], why: "Cheap all-inclusives if you avoid school vacation weeks." },
+      { city: "Montego Bay", place: "Jamaica", code: "MBJ", region: "carib", hours: 4.25, stops: 0, fareLow: 329, fareHigh: 620, airlines: ["JetBlue","American"], why: "Reggae, jerk chicken and Negril's Seven Mile Beach." },
+      { city: "Aruba", place: "Aruba", code: "AUA", region: "carib", hours: 4.75, stops: 0, fareLow: 399, fareHigh: 720, airlines: ["JetBlue","American"], why: "Outside the hurricane belt, with dry, sunny weather all year." },
+      { city: "Mexico City", place: "Mexico", code: "MEX", region: "carib", hours: 5.5, stops: 0, fareLow: 349, fareHigh: 620, airlines: ["Aeromexico","Delta","American"], why: "World-class food at street-taco prices." },
+      { city: "Reykjavík", place: "Iceland", code: "KEF", region: "europe", hours: 5.0, stops: 0, fareLow: 350, fareHigh: 700, airlines: ["Icelandair"], why: "Northern lights season runs through March; free Iceland stopover." },
+      { city: "Ponta Delgada (Azores)", place: "Portugal", code: "PDL", region: "europe", hours: 4.75, stops: 0, fareLow: 420, fareHigh: 800, airlines: ["Azores Airlines"], why: "Volcanic lakes and hot springs, closer than mainland Europe." },
+      { city: "Dublin", place: "Ireland", code: "DUB", region: "europe", hours: 6.25, stops: 0, fareLow: 450, fareHigh: 850, airlines: ["Aer Lingus","Delta"], why: "Fastest hop to Europe, with US customs cleared in Dublin before you fly home." },
+      { city: "Lisbon", place: "Portugal", code: "LIS", region: "europe", hours: 6.5, stops: 0, fareLow: 450, fareHigh: 880, airlines: ["TAP Air Portugal","Azores Airlines"], why: "Western Europe's best value city, with mild winters." },
+      { city: "London", place: "UK", code: "LHR", region: "europe", hours: 6.75, stops: 0, fareLow: 480, fareHigh: 950, airlines: ["British Airways","Virgin Atlantic","JetBlue","Delta"], why: "The most BOS–Europe flights of any city, so fares are competitive." },
+      { city: "Paris", place: "France", code: "CDG", region: "europe", hours: 7.0, stops: 0, fareLow: 500, fareHigh: 980, airlines: ["Air France","Delta","JetBlue"], why: "Winter fares drop sharply and the museums are emptier." },
+      { city: "Amsterdam", place: "Netherlands", code: "AMS", region: "europe", hours: 7.0, stops: 0, fareLow: 550, fareHigh: 1000, airlines: ["KLM","Delta"], why: "Canals, bikes, and an easy rail base for Belgium and Germany." },
+      { city: "Madrid", place: "Spain", code: "MAD", region: "europe", hours: 7.25, stops: 0, fareLow: 520, fareHigh: 950, airlines: ["Iberia"], why: "Late dinners, free museum hours, and cheap trains on to the rest of Spain." },
+      { city: "Munich", place: "Germany", code: "MUC", region: "europe", hours: 7.75, stops: 0, fareLow: 600, fareHigh: 1100, airlines: ["Lufthansa"], why: "Beer halls and an easy base for skiing in the Alps." },
+      { city: "Rome", place: "Italy", code: "FCO", region: "europe", hours: 8.5, stops: 0, fareLow: 600, fareHigh: 1150, airlines: ["ITA Airways","Delta"], why: "Off-season Rome has short lines and lower hotel rates." },
+      { city: "Istanbul", place: "Türkiye", code: "IST", region: "europe", hours: 10.0, stops: 0, fareLow: 700, fareHigh: 1200, airlines: ["Turkish Airlines"], why: "Two continents, grand bazaars, and very good value once you land." },
+      { city: "Bogotá", place: "Colombia", code: "BOG", region: "latam", hours: 8.0, stops: 1, fareLow: 400, fareHigh: 750, airlines: ["JetBlue","Avianca"], why: "Cheap way into South America; Medellín and Cartagena are short hops away." },
+      { city: "Lima", place: "Peru", code: "LIM", region: "latam", hours: 10.0, stops: 1, fareLow: 550, fareHigh: 900, airlines: ["LATAM","Avianca","Copa"], why: "One of the world's top food cities and the gateway to Machu Picchu." },
+      { city: "Marrakech", place: "Morocco", code: "RAK", region: "afme", hours: 11.0, stops: 1, fareLow: 650, fareHigh: 1100, airlines: ["TAP Air Portugal","Air France","Iberia"], why: "Souks and riads; connect through Lisbon for the lowest fares." },
+      { city: "Dubai", place: "UAE", code: "DXB", region: "afme", hours: 12.25, stops: 0, fareLow: 900, fareHigh: 1500, airlines: ["Emirates"], why: "A nonstop from Logan; winter is the only comfortable season." },
+      { city: "Tokyo", place: "Japan", code: "HND", region: "asia", hours: 14.0, stops: 0, fareLow: 850, fareHigh: 1450, airlines: ["Japan Airlines","Delta","United"], why: "The weak yen keeps Japan good value once you're there." },
+      { city: "Seoul", place: "South Korea", code: "ICN", region: "asia", hours: 15.0, stops: 0, fareLow: 900, fareHigh: 1500, airlines: ["Korean Air"], why: "A nonstop from Logan; cheap food, transit and skincare shopping." },
+      { city: "Bangkok", place: "Thailand", code: "BKK", region: "asia", hours: 21.0, stops: 1, fareLow: 950, fareHigh: 1500, airlines: ["Qatar Airways","Emirates","Korean Air"], why: "Long flight, but $30 hotels and $3 meals once you land." }
+    ]
+  }
+}[MODE];
+
+const $ = id => document.getElementById(id);
+document.title = MODE === "us" ? "Logan Cheap US Flights" : "Logan Cheap International Flights";
+$("h1").innerHTML = CONFIG.h1;
+$("note").textContent = CONFIG.note + " Estimated fares for your dates come from each route's typical range, adjusted for how far ahead you book, the day of the week, and holiday peaks. The scale runs from the route's usual low fare to its usual high fare, and the tick marks the average. Check fares opens Google Flights with those dates filled in. Refresh destinations asks Claude for new picks that match your filters and the season.";
+{
+  const sel = $("region");
+  const add = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.append(o); };
+  add("any", "Anywhere");
+  for (const [k, v] of Object.entries(CONFIG.regions)) add(k, v);
+  const b = $("budget"); [b.min, b.max, b.value] = CONFIG.budget;
+}
+
+let list = CONFIG.data.map(d => ({ ...d }));
+let lastRefresh = null, source = "Baseline list", errorMsg = "";
+
+function tick() {
+  const now = new Date(), opts = { timeZone: "America/New_York" };
+  $("clock").firstChild.nodeValue = now.toLocaleTimeString("en-US", { ...opts, hour: "2-digit", minute: "2-digit" });
+  $("date").textContent = now.toLocaleDateString("en-US", { ...opts, weekday: "short", month: "short", day: "numeric" }) + " · Boston";
+}
+tick(); setInterval(tick, 15000);
+
+const fmtHours = h => { const hh = Math.floor(h), mm = Math.round((h - hh) * 60); return mm ? `${hh}h ${String(mm).padStart(2, "0")}m` : `${hh}h`; };
+
+// Cheapest-date logic: Tue/Wed departures, region-based lead time and trip length, skipping peaks.
+const DAY = 864e5;
+function bostonToday() { return new Date(new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }) + "T12:00:00"); }
+function nthWeekday(y, m, wd, n) { const d = new Date(y, m, 1, 12); d.setDate(1 + ((wd - d.getDay() + 7) % 7) + 7 * (n - 1)); return d; }
+function isPeak(d, region) {
+  const y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+  const tg = nthWeekday(y, 10, 4, 4);
+  if (d >= new Date(+tg - 3 * DAY) && d <= new Date(+tg + 4 * DAY)) return true;
+  if ((m === 11 && day >= 19) || (m === 0 && day <= 4)) return true;
+  const pres = nthWeekday(y, 1, 1, 3); // Presidents' Day: Mass. February vacation week
+  if (d >= new Date(+pres - 2 * DAY) && d <= new Date(+pres + 6 * DAY)) return true;
+  if (m === 6 && day <= 7) return true;
+  if (region === "europe" && ((m === 5 && day >= 15) || m === 6 || m === 7)) return true;
+  return false;
+}
+function cheapWindows(region) {
+  const [lead, nights] = CONFIG.plan(region);
+  let d = new Date(+bostonToday() + lead * DAY);
+  const out = [];
+  for (let i = 0; out.length < 2 && i < 400; i++) {
+    const wd = d.getDay();
+    if (wd === 2 || wd === 3) {
+      let ret = new Date(+d + nights * DAY);
+      if (ret.getDay() === 5 || ret.getDay() === 0) ret = new Date(+ret + DAY); // avoid Fri/Sun returns
+      if (!isPeak(d, region) && !isPeak(ret, region)) { out.push([d, ret]); d = new Date(+d + 6 * DAY); }
+    }
+    d = new Date(+d + DAY);
+  }
+  return out;
+}
+function parseISO(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s))) return null; const d = new Date(s + "T12:00:00"); return isNaN(d) ? null : d; }
+const fmtD = d => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+const fmtShort = d => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const iso = d => d.toLocaleDateString("en-CA");
+// Fare estimate for given dates: route average adjusted for booking lead time, weekday and peaks.
+const avgFare = d => Math.round((d.fareLow + d.fareHigh) / 2);
+function estFare(d, dep, ret) {
+  const [L] = CONFIG.plan(d.region), lead = Math.max(0, Math.round((+dep - +bostonToday()) / DAY));
+  let m = lead < L ? 0.92 + 0.5 * Math.pow((L - lead) / L, 1.5) : 0.92 + 0.05 * Math.min(1, (lead - L) / L);
+  m *= [1.06, 1.0, 0.94, 0.94, 0.98, 1.06, 0.98][dep.getDay()];
+  m *= [1.05, 1.0, 0.97, 0.97, 1.0, 1.05, 1.0][ret.getDay()];
+  if (isPeak(dep, d.region) || isPeak(ret, d.region)) m *= 1.3;
+  return Math.max(d.fareLow, Math.round(avgFare(d) * m));
+}
+function getWindow() {
+  const w = $("when").value; if (w === "best") return null;
+  const t = bostonToday();
+  if (w !== "custom") return [t, new Date(+t + (+w - 1) * DAY)];
+  let a = parseISO($("from").value) || t, b = parseISO($("to").value) || new Date(+a + 13 * DAY);
+  if (a < t) a = t; if (b < a) b = a; if (+b - +a > 89 * DAY) b = new Date(+a + 89 * DAY);
+  return [a, b];
+}
+const NIGHTS_OPTS = MODE === "us" ? [2, 3, 4, 5, 7] : [3, 5, 7, 10, 14];
+for (const n of NIGHTS_OPTS) { const o = document.createElement("option"); o.value = n; o.textContent = `${n} nights`; $("nights").append(o); }
+const tripNights = d => $("nights").value === "auto" ? CONFIG.plan(d.region)[1] : +$("nights").value;
+const rtFare = (d, dep, ret) => estFare(d, dep, ret), rtAvg = avgFare;
+function windowDays(win) { const out = []; for (let x = +win[0]; x <= +win[1]; x += DAY) out.push(new Date(x)); return out; }
+function bestInWindow(d, win) {
+  let best = null;
+  for (const dep of windowDays(win)) { const ret = new Date(+dep + tripNights(d) * DAY), f = estFare(d, dep, ret); if (!best || f < best.fare) best = { dep, ret, fare: f }; }
+  return best;
+}
+// Fill in each destination's dates and estimated fare for the current "When" setting.
+function plan(d) {
+  const win = getWindow();
+  if (win) return { ...bestInWindow(d, win), tip: "cheapest round trip in your range" };
+  const cw = cheapWindows(d.region), dep = d.depart || cw[0][0];
+  const ret = $("nights").value === "auto" ? (d.ret || cw[0][1]) : new Date(+dep + tripNights(d) * DAY);
+  return { dep, ret, fare: estFare(d, dep, ret), tip: d.dateTip || (cw[1] ? `or ${fmtShort(cw[1][0])} → ${fmtShort(cw[1][1])}` : "") };
+}
+function vsCell(d, fare) {
+  const c = document.createElement("div"); c.className = "vs"; c.setAttribute("role", "cell");
+  const avg = avgFare(d), pct = Math.round((fare / avg - 1) * 100);
+  const pos = Math.max(0, Math.min(100, (fare - d.fareLow) / Math.max(1, d.fareHigh - d.fareLow) * 100));
+  const lbl = document.createElement("div"); lbl.className = "lbl";
+  lbl.textContent = Math.abs(pct) < 5 ? "About average" : `${Math.abs(pct)}% ${pct < 0 ? "below" : "above"} average`;
+  const sc = document.createElement("div"); sc.className = "scale";
+  sc.setAttribute("role", "img"); sc.setAttribute("aria-label", `$${fare} estimated, average $${avg}, usual range $${d.fareLow} to $${d.fareHigh}`);
+  const tick = document.createElement("span"); tick.className = "avg";
+  const dot = document.createElement("span"); dot.className = "dot " + (Math.abs(pct) < 5 ? "eq" : pct < 0 ? "lo" : "hi"); dot.style.left = pos + "%";
+  dot.title = `$${fare} vs. $${avg} average`;
+  sc.append(tick, dot);
+  const ends = document.createElement("div"); ends.className = "ends";
+  for (const t of [`$${d.fareLow}`, `avg $${avg}`, `$${d.fareHigh}+`]) { const sp = document.createElement("span"); sp.textContent = t; ends.append(sp); }
+  c.append(lbl, sc, ends);
+  return c;
+}
+function renderWeek(rows) {
+  const win = getWindow(), box = $("week"); box.hidden = !win || !rows.length; if (box.hidden) return;
+  const deps = windowDays(win).slice(0, 31), sel = $("nights").value;
+  const sign = p => (p > 0 ? "+" : "") + p + "%";
+  const cells = deps.map(dep => NIGHTS_OPTS.map(n => {
+    const ret = new Date(+dep + n * DAY);
+    const pct = Math.round(rows.reduce((s, d) => s + rtFare(d, dep, ret) / rtAvg(d) - 1, 0) / rows.length * 100);
+    return { dep, ret, n, pct, peak: isPeak(dep) || isPeak(ret) };
+  }));
+  const flat = cells.flat(), best = flat.reduce((a, b) => b.pct < a.pct ? b : a), worst = flat.reduce((a, b) => b.pct > a.pct ? b : a);
+  const nl = n => `${n} night${n > 1 ? "s" : ""}`;
+  $("weekTitle").textContent = `Round-trip fares by departure day and trip length, ${fmtShort(win[0])} to ${fmtShort(win[1])}`;
+  const sum = $("weekSum"); sum.textContent = "";
+  sum.append("Cheapest: "); const b1 = document.createElement("b"); b1.textContent = `leave ${fmtD(best.dep)}, back ${fmtD(best.ret)} (${nl(best.n)}), ${sign(best.pct)} vs. average`; sum.append(b1);
+  if (worst.pct - best.pct >= 3) { sum.append(". Priciest: "); const b2 = document.createElement("b"); b2.textContent = `leave ${fmtD(worst.dep)}, back ${fmtD(worst.ret)} (${sign(worst.pct)})${worst.peak ? ", holiday peak" : ""}`; sum.append(b2); }
+  sum.append(".");
+  if (windowDays(win).length > 31) sum.append(" The grid shows the first 31 days.");
+  const t = document.createElement("table"), th = document.createElement("thead"), hr = document.createElement("tr");
+  const h0 = document.createElement("th"); h0.textContent = "Leave"; hr.append(h0);
+  for (const n of NIGHTS_OPTS) { const h = document.createElement("th"); h.scope = "col"; h.textContent = nl(n); if (sel === String(n)) h.className = "sel"; hr.append(h); }
+  th.append(hr); t.append(th);
+  const tb = document.createElement("tbody");
+  for (const row of cells) {
+    const tr = document.createElement("tr"), rh = document.createElement("th"); rh.scope = "row"; rh.textContent = fmtD(row[0].dep); tr.append(rh);
+    for (const x of row) {
+      const td = document.createElement("td"); if (x === best) td.className = "best";
+      const b = document.createElement("button"); b.type = "button"; b.textContent = sign(x.pct);
+      const k = Math.min(1, Math.abs(x.pct) / 40), col = x.pct < -4 ? "--lo" : x.pct > 4 ? "--hi" : null;
+      b.style.background = col ? `color-mix(in srgb, var(${col}) ${Math.round(15 + k * 50)}%, var(--mid))` : "var(--mid)";
+      b.title = `Leave ${fmtD(x.dep)}, back ${fmtD(x.ret)}: ${sign(x.pct)} vs. average${x.peak ? " (holiday peak)" : ""}. Click to use ${nl(x.n)}.`;
+      b.setAttribute("aria-label", b.title);
+      b.addEventListener("click", () => { $("nights").value = String(x.n); render(); });
+      td.append(b); tr.append(td);
+    }
+    tb.append(tr);
+  }
+  t.append(tb);
+  const grid = $("days"); grid.textContent = ""; grid.append(t);
+}
+const gflights = (code, a, b) => "https://www.google.com/travel/flights?q=" + encodeURIComponent(`Flights from BOS to ${code} on ${iso(a)} through ${iso(b)}`);
+
+function render() {
+  const budget = +$("budget").value, region = $("region").value, nonstop = $("nonstop").checked, sort = $("sort").value;
+  $("budgetOut").textContent = "$" + budget;
+  $("customBox").classList.toggle("on", $("when").value === "custom");
+  $("datesHead").textContent = getWindow() ? "Best dates in range" : "Cheapest dates";
+  const plans = new Map(list.map(d => [d, plan(d)]));
+  const rows = list.filter(d => plans.get(d).fare <= budget && (region === "any" || d.region === region) && (!nonstop || d.stops === 0));
+  const key = { fare: d => plans.get(d).fare, time: d => d.hours, value: d => plans.get(d).fare / Math.max(d.hours, .5) }[sort];
+  rows.sort((a, b) => key(a) - key(b));
+
+  const box = $("rows"); box.textContent = "";
+  if (!rows.length) {
+    const e = document.createElement("div"); e.className = "empty";
+    e.textContent = "No destinations match. Raise the fare limit, turn off Nonstop only, or switch region to Anywhere.";
+    box.append(e);
+  }
+  for (const d of rows) {
+    const r = document.createElement("div"); r.className = "row" + (d.isNew ? " new" : ""); r.setAttribute("role", "row");
+    const cell = cls => { const c = document.createElement("div"); c.className = cls; c.setAttribute("role", "cell"); return c; };
+
+    const dest = cell("dest");
+    const s = document.createElement("strong"); s.textContent = `${d.city}, ${d.place}`;
+    const code = document.createElement("span"); code.className = "code"; code.textContent = d.code; s.append(code);
+    const p = document.createElement("p"); p.textContent = d.why;
+    dest.append(s, p);
+
+    const t = cell("num time"); t.textContent = fmtHours(d.hours);
+    const ts = document.createElement("small"); ts.textContent = d.stops === 0 ? "nonstop" : `${d.stops} stop${d.stops > 1 ? "s" : ""}`; t.append(ts);
+
+    const pl = plans.get(d), dep = pl.dep, ret = pl.ret;
+    const f = cell("num fare"); f.textContent = "~$" + pl.fare;
+    const fs = document.createElement("small"); fs.textContent = "est. for these dates"; f.append(fs);
+    const vs = vsCell(d, pl.fare);
+
+    const dt = cell("dates");
+    const main = document.createElement("b"); main.textContent = `${fmtD(dep)} → ${fmtD(ret)}`;
+    const alt = document.createElement("small");
+    alt.textContent = pl.tip;
+    const link = document.createElement("a"); link.href = gflights(d.code, dep, ret); link.target = "_blank"; link.rel = "noopener"; link.textContent = "Check fares ↗";
+    dt.append(main, alt, link);
+
+    const c = cell("carriers");
+    for (const name of d.airlines) {
+      const url = AIRLINES[name]; const el = document.createElement(url ? "a" : "span"); el.textContent = name;
+      if (url) { el.href = url; el.target = "_blank"; el.rel = "noopener"; }
+      c.append(el);
+    }
+
+    const pill = cell("pill");
+    if (d.isNew) { pill.className = "pill fresh"; pill.textContent = "New pick"; }
+    else if (pl.fare <= avgFare(d) * 0.85 || pl.fare <= (CONFIG.deal[d.region] || 300)) { pill.className = "pill deal"; pill.textContent = "Deal"; }
+    else { pill.className = "pill std"; pill.textContent = d.stops === 0 ? "Nonstop" : "Connecting"; }
+
+    r.append(dest, t, f, vs, dt, c, pill);
+    box.append(r);
+  }
+
+  renderWeek(rows);
+  const st = $("status"); st.textContent = "";
+  const add = (label, val, cls) => { const sp = document.createElement("span"); if (cls) sp.className = cls; sp.append(label); if (val) { const b = document.createElement("b"); b.textContent = val; sp.append(b); } st.append(sp); };
+  add("Showing ", `${rows.length} of ${list.length}`);
+  add("Source: ", source);
+  if (lastRefresh) add("Refreshed ", lastRefresh.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
+  if (errorMsg) add(errorMsg, "", "err");
+}
+
+{ const t = bostonToday(); $("from").value = iso(t); $("to").value = iso(new Date(+t + 13 * DAY)); $("from").min = $("to").min = iso(t); }
+["budget", "region", "nonstop", "sort", "when", "from", "to", "nights"].forEach(id => $(id).addEventListener("input", render));
+$("reset").addEventListener("click", () => { list = CONFIG.data.map(d => ({ ...d })); source = "Baseline list"; lastRefresh = null; errorMsg = ""; render(); });
+
+const samplePromise = window.claude?.use ? window.claude.use("sample") : Promise.resolve(null);
+const btn = $("refresh");
+
+btn.addEventListener("click", async () => {
+  const sample = await samplePromise;
+  const ask = sample
+    ? p => sample.json(p, { cache: false })
+    : async p => {
+        const r = await fetch("/api/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: p }) });
+        if (r.status === 404) throw { code: "no_backend" };
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j) throw { code: (j && j.code) || "upstream_error" };
+        return j.data;
+      };
+  btn.disabled = true; btn.classList.add("spin"); btn.querySelector("span").textContent = "Finding flights...";
+  errorMsg = "";
+  const today = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const region = $("region").value;
+  const regionKeys = Object.keys(CONFIG.regions);
+  const prompt =
+`Today is ${today}. A budget traveler flying from Boston Logan (BOS) wants cheap round-trip flights to destinations ${CONFIG.scope}.
+Filters: max round-trip economy fare $${$("budget").value}, region: ${region === "any" ? "any" : CONFIG.regions[region]}${$("nonstop").checked ? ", nonstop only" : ""}.
+Suggest 15 destinations with a good mix of regions (unless one is set). Include at least 6 that are NOT on this current list: ${list.map(d => d.city).join("; ")}.
+Region keys: ${regionKeys.map(k => `"${k}" = ${CONFIG.regions[k]}`).join(", ")}.
+Prefer airlines from this list when they really fly the route: ${Object.keys(AIRLINES).join(", ")}.
+Give realistic typical round-trip economy fares in USD and honest stop counts from BOS. Do not invent nonstop routes.
+${$("nights").value !== "auto" ? `They want to stay ${$("nights").value} nights. ` : ""}${getWindow() ? `They want to leave between ${iso(getWindow()[0])} and ${iso(getWindow()[1])}, so favor places that are cheap and in season then, and set "depart" inside that range.` : ""}
+For each, pick the cheapest likely travel dates: depart on a Tue or Wed, ${getWindow() ? "inside the range above" : CONFIG.dates}; avoid Thanksgiving week, Dec 19-Jan 4, Massachusetts February vacation week, and Europe in peak summer; prefer each destination's shoulder or low season. Consider seasonal events for the "why" line.
+Reply with ONLY a JSON array, each item:
+{"city": string, "place": ${MODE === "us" ? "two-letter state or territory code" : "country name"}, "code": IATA airport code, "region": one of the region keys, "hours": number (one-way flight hours incl. connection), "stops": integer, "fareLow": integer, "fareHigh": integer, "airlines": string[], "why": string (under 90 chars), "depart": "YYYY-MM-DD", "return": "YYYY-MM-DD", "dateTip": string (under 60 chars, why these dates are cheap)}`;
+  try {
+    const out = await ask(prompt);
+    if (!Array.isArray(out)) throw { code: "invalid_json" };
+    const old = new Set(list.map(d => d.city.toLowerCase()));
+    const floor = +bostonToday();
+    const clean = out.map(d => ({
+      city: String(d.city || "").slice(0, 60),
+      place: String(d.place || d.country || d.state || "").slice(0, 40),
+      code: String(d.code || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3),
+      region: CONFIG.regions[d.region] ? d.region : regionKeys[0],
+      hours: Math.max(0.5, Math.min(40, Number(d.hours) || 0)),
+      stops: Math.max(0, Math.min(3, Math.round(Number(d.stops) || 0))),
+      fareLow: Math.max(1, Math.round(Number(d.fareLow) || 0)),
+      fareHigh: Math.max(1, Math.round(Number(d.fareHigh) || Number(d.fareLow) || 0)),
+      airlines: Array.isArray(d.airlines) ? d.airlines.map(String).slice(0, 5) : [],
+      why: String(d.why || "").slice(0, 140),
+      depart: parseISO(d.depart), ret: parseISO(d.return),
+      dateTip: String(d.dateTip || "").slice(0, 80)
+    })).filter(d => d.city && d.code.length === 3 && d.hours && d.fareLow);
+    if (!clean.length) throw { code: "empty_completion" };
+    clean.forEach(d => {
+      d.isNew = !old.has(d.city.toLowerCase());
+      if (!d.depart || !d.ret || +d.depart < floor || +d.ret < +d.depart) { d.depart = null; d.ret = null; d.dateTip = ""; }
+    });
+    list = clean; source = "Claude's picks for today"; lastRefresh = new Date();
+  } catch (e) {
+    const code = e && e.code;
+    errorMsg = {
+      not_granted: "Refresh is off because Claude access wasn't allowed for this page.",
+      sampling_disabled: "Claude isn't available on this account.",
+      rate_limited: "Too many refreshes. Wait a minute and try again.",
+      invalid_json: "Claude's answer couldn't be read. Try again.",
+      no_backend: "Refresh needs Claude, which isn't available in this view.",
+      cli_missing: "The local server couldn't find the claude CLI.",
+      timeout: "Claude took too long. Try again.",
+      cancelled: ""
+    }[code] ?? "Refresh failed. Try again in a moment.";
+    if (code === "not_granted" || code === "sampling_disabled") btn.hidden = true;
+  } finally {
+    btn.disabled = false; btn.classList.remove("spin"); btn.querySelector("span").textContent = "Refresh destinations";
+    render();
+  }
+});
+
+render();
+</script>

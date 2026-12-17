@@ -1,0 +1,569 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>South Station Cheap Escapes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a departures board. Controls strip on top, one dense row per destination, details wrap under on phones. */
+:root {
+  --bg: #eef1f5;
+  --panel: #ffffff;
+  --ink: #14213a;
+  --muted: #5b6780;
+  --line: #d5dbe5;
+  --accent: #e8590c;
+  --accent-ink: #ffffff;
+  --led: #14213a;
+  --deal: #1f7a4d;
+  --deal-bg: #e1f3e9;
+  --new-bg: #fff0e3;
+  --lo: #1f6fd1; --mid: #e4e9ef; --hi: #c2410c;
+  --display: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  --body: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  --mono: "Overpass Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1222; --panel: #111b30; --ink: #e6ebf5; --muted: #8e9ab3; --line: #22304d;
+    --accent: #ffab40; --accent-ink: #1a1200; --led: #ffc061; --deal: #6fdc9f; --deal-bg: #12301f; --new-bg: #2c2210;
+    --lo: #6aa8f2; --mid: #2a3a52; --hi: #f2925c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1222; --panel: #111b30; --ink: #e6ebf5; --muted: #8e9ab3; --line: #22304d;
+  --accent: #ffab40; --accent-ink: #1a1200; --led: #ffc061; --deal: #6fdc9f; --deal-bg: #12301f; --new-bg: #2c2210;
+  --lo: #6aa8f2; --mid: #2a3a52; --hi: #f2925c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 5vw, 44px); line-height: 1.05; margin: 4px 0 0; text-wrap: balance; letter-spacing: -.01em; }
+h1 span { color: var(--accent); }
+.clock { font-family: var(--mono); color: var(--led); font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.clock small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; }
+
+.controls { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.field output { font-family: var(--mono); color: var(--ink); font-weight: 600; }
+input[type=range] { width: 160px; accent-color: var(--accent); }
+select, input[type=date] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.spacer { flex: 1 1 0; }
+button { font: inherit; cursor: pointer; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 10px 18px; font-family: var(--display); font-weight: 800; letter-spacing: .02em; display: inline-flex; align-items: center; gap: 8px; }
+.btn:disabled { opacity: .6; cursor: progress; }
+.btn svg { width: 16px; height: 16px; }
+.btn.spin svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ghost { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 9px 12px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.status { font-family: var(--mono); font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.status b { color: var(--ink); font-weight: 600; }
+.status .err { color: var(--accent); }
+
+.board { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.dates { min-width: 0; font-size: 13.5px; line-height: 1.35; }
+.dates b { font-family: var(--mono); font-weight: 600; color: var(--ink); display: block; font-variant-numeric: tabular-nums; }
+.dates small { display: block; color: var(--muted); font-size: 12px; }
+.row { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,.55fr) minmax(0,.55fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr) auto; gap: 8px 16px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row.head { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-block: 10px; background: var(--bg); }
+.row.new { background: var(--new-bg); }
+.dest { min-width: 0; }
+.dest strong { font-family: var(--display); font-weight: 800; font-size: 18px; display: block; line-height: 1.2; }
+.dest p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--led); font-size: 16px; }
+.num small { display: block; color: var(--muted); font-weight: 400; font-size: 11.5px; }
+.carriers { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.carriers a, .carriers span { font-size: 12.5px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.carriers a:hover { border-color: var(--accent); color: var(--accent); }
+.pill { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-radius: 4px; padding: 3px 8px; white-space: nowrap; justify-self: end; }
+.pill.deal { background: var(--deal-bg); color: var(--deal); }
+.pill.fresh { background: var(--accent); color: var(--accent-ink); }
+.pill.std { color: var(--muted); border: 1px solid var(--line); }
+/* Price vs. average scale: track spans the typical low..high fare, tick = average, dot = estimate */
+.vs { min-width: 0; display: grid; gap: 4px; }
+.scale { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--lo) 55%, var(--mid)), var(--mid) 50%, color-mix(in srgb, var(--hi) 55%, var(--mid))); }
+.scale .avg { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--muted); border-radius: 1px; }
+.scale .dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.scale .dot.lo { background: var(--lo); } .scale .dot.hi { background: var(--hi); } .scale .dot.eq { background: var(--muted); }
+.vs .lbl { font-size: 12.5px; color: var(--ink); font-weight: 600; }
+.vs .ends { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.date-in { display: none; gap: 8px; align-items: center; } .date-in.on { display: flex; }
+
+.week { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; }
+.week[hidden] { display: none; }
+.week h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 17px; }
+.week .sum { margin: 0; color: var(--muted); font-size: 13.5px; }
+.week .sum b { color: var(--ink); }
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.day { border-radius: 8px; padding: 8px 6px; text-align: center; font-family: var(--mono); border: 2px solid transparent; }
+.day .wd { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.day .dd { font-size: 13px; font-weight: 600; color: var(--ink); }
+.day .pc { font-size: 13px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.day.best { border-color: var(--lo); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 22px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.rt { overflow-x: auto; }
+.rt table { border-collapse: separate; border-spacing: 4px; font-family: var(--mono); font-size: 12.5px; }
+.rt th { font-weight: 600; color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; white-space: nowrap; text-align: center; }
+.rt tbody th { text-align: left; color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.rt th.sel { color: var(--accent); }
+.rt td { padding: 0; }
+.rt td button { width: 100%; min-width: 64px; border: 2px solid transparent; border-radius: 6px; padding: 6px 4px; font: inherit; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rt td button:hover { border-color: var(--muted); }
+.rt td.best button { border-color: var(--lo); }
+.empty { padding: 32px 16px; text-align: center; color: var(--muted); }
+.note { color: var(--muted); font-size: 13px; max-width: 72ch; margin: 0; }
+
+@media (max-width: 720px) {
+  .row { grid-template-columns: 1fr auto; }
+  .row.head { display: none; }
+  .dest { grid-column: 1 / -1; }
+  .carriers { grid-column: 1 / -1; }
+  .pill { grid-column: 2; grid-row: 1; align-self: start; }
+  .dest { grid-column: 1; grid-row: 1; }
+  .num.time { grid-row: 2; grid-column: 1; }
+  .num.fare { grid-row: 2; grid-column: 2; text-align: right; }
+  .dates, .vs { grid-column: 1 / -1; }
+  input[type=range] { width: 130px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn.spin svg { animation: none; } }
+</style>
+
+<div class="wrap">
+  <style>nav.tabs{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--mono);font-size:13px}nav.tabs a{color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 14px}nav.tabs a[aria-current]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}</style><nav class="tabs"><a href="/" aria-current="page">Bus</a><a href="/flights-us.html">US flights</a><a href="/flights-intl.html">International flights</a><a href="/trips.html">2027 travel</a></nav>
+  <header>
+    <div>
+      <div class="eyebrow">Departing Boston · South Station Bus Terminal</div>
+      <h1>Cheap escapes <span>by bus</span></h1>
+    </div>
+    <div class="clock" id="clock">--:--<small id="date">&nbsp;</small></div>
+  </header>
+
+  <section class="controls" aria-label="Filters">
+    <div class="field">
+      <label for="budget">Max round-trip fare</label>
+      <div style="display:flex;gap:10px;align-items:center"><input type="range" id="budget" min="20" max="160" step="5" value="120"><output id="budgetOut">$120</output></div>
+    </div>
+    <div class="field">
+      <label for="hours">Max ride time</label>
+      <div style="display:flex;gap:10px;align-items:center"><input type="range" id="hours" min="1" max="10" step="0.5" value="9"><output id="hoursOut">9h</output></div>
+    </div>
+    <div class="field">
+      <label for="when">When</label>
+      <div style="display:flex;gap:10px;align-items:center">
+        <select id="when">
+          <option value="best">Cheapest dates (plan ahead)</option>
+          <option value="7">Leave in the next 7 days</option>
+          <option value="14">Leave in the next 14 days</option>
+          <option value="30">Leave in the next 30 days</option>
+          <option value="custom">Custom dates</option>
+        </select>
+        <span class="date-in" id="customBox"><input type="date" id="from" aria-label="Leave on or after"> <span aria-hidden="true">to</span> <input type="date" id="to" aria-label="Leave on or before"></span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="nights">Trip length</label>
+      <select id="nights"><option value="auto">Auto (1 night for day trips, else 2)</option><option value="1">1 night</option><option value="2">2 nights</option><option value="3">3 nights</option><option value="4">4 nights</option><option value="5">5 nights</option></select>
+    </div>
+    <div class="field">
+      <label for="vibe">Trip style</label>
+      <select id="vibe">
+        <option value="any">Anything</option>
+        <option value="city">Big city</option>
+        <option value="coast">Beach &amp; coast</option>
+        <option value="nature">Mountains &amp; outdoors</option>
+        <option value="smalltown">Small towns &amp; food</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sort">Sort</label>
+      <select id="sort">
+        <option value="fare">Cheapest first</option>
+        <option value="time">Shortest ride</option>
+        <option value="value">Best $ per hour away</option>
+      </select>
+    </div>
+    <div class="spacer"></div>
+    <button class="ghost" id="reset" type="button">Reset list</button>
+    <button class="btn" id="refresh" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+      <span>Refresh destinations</span>
+    </button>
+  </section>
+
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <section class="week" id="week" hidden aria-label="Round-trip fares by departure day and trip length">
+    <h2 id="weekTitle">Fares by departure day</h2>
+    <p class="sum" id="weekSum"></p>
+    <div class="rt" id="days"></div>
+    <div class="legend"><span><i style="background:color-mix(in srgb,var(--lo) 60%,var(--mid))"></i>Below average</span><span><i style="background:var(--mid)"></i>About average</span><span><i style="background:color-mix(in srgb,var(--hi) 60%,var(--mid))"></i>Above average</span><span>% = estimated round-trip fare vs. each route's average round trip, averaged over the destinations shown. Click a cell to use that trip length.</span></div>
+  </section>
+
+  <div class="board" role="table" aria-label="Destinations">
+    <div class="row head" role="row">
+      <div role="columnheader">Destination</div>
+      <div role="columnheader">Ride</div>
+      <div role="columnheader">Round trip</div>
+      <div role="columnheader">Vs. average</div>
+      <div role="columnheader" id="datesHead">Cheapest dates</div>
+      <div role="columnheader">Carriers · book direct</div>
+      <div role="columnheader">Status</div>
+    </div>
+    <div id="rows"></div>
+  </div>
+
+  <p class="note">Fares are typical one-way prices when booked a week or more ahead, not live quotes. Cheapest dates are the next Tuesday-to-Thursday window at least 7 days out, skipping holiday rush periods (Thanksgiving week, Dec 19 to Jan 4, early July). Friday and Sunday buses usually cost the most. Estimated round-trip fares (out plus back, each leg priced for its own day) come from each route's typical range, adjusted for how far ahead you book, the day of the week, and holiday peaks. The scale runs from the route's usual low round trip to its usual high round trip, and the tick marks the average. Tap a carrier to check the exact fare. <b>Refresh destinations</b> asks Claude for a new set of picks that match your filters and the current season.</p>
+</div>
+
+<script>
+const CARRIERS = {
+  "Peter Pan": "https://peterpanbus.com",
+  "Greyhound": "https://www.greyhound.com",
+  "FlixBus": "https://global.flixbus.com",
+  "Megabus": "https://us.megabus.com",
+  "Concord Coach": "https://concordcoachlines.com",
+  "C&J": "https://ridecj.com",
+  "Plymouth & Brockton": "https://p-b.com",
+  "OurBus": "https://www.ourbus.com",
+  "Dartmouth Coach": "https://dartmouthcoach.com",
+  "Vermont Translines": "https://vttranslines.com"
+};
+
+// Baseline: typical advance fares from South Station.
+const BASELINE = [
+  { city: "Providence", state: "RI", hours: 1.0, fareLow: 6, fareHigh: 18, carriers: ["Peter Pan","Greyhound","FlixBus"], vibe: "city", why: "WaterFire, Federal Hill Italian food, RISD Museum." },
+  { city: "Portsmouth", state: "NH", hours: 1.25, fareLow: 15, fareHigh: 26, carriers: ["C&J","Concord Coach"], vibe: "smalltown", why: "Walkable harbor town with breweries and no sales tax shopping." },
+  { city: "Newport", state: "RI", hours: 1.75, fareLow: 18, fareHigh: 30, carriers: ["Peter Pan"], vibe: "coast", why: "Cliff Walk, Gilded Age mansions, Ocean Drive." },
+  { city: "Hyannis (Cape Cod)", state: "MA", hours: 1.75, fareLow: 20, fareHigh: 30, carriers: ["Plymouth & Brockton"], vibe: "coast", why: "Cape beaches and the ferry to Nantucket." },
+  { city: "Woods Hole (Martha's Vineyard)", state: "MA", hours: 1.75, fareLow: 25, fareHigh: 35, carriers: ["Peter Pan"], vibe: "coast", why: "Bus straight to the Steamship Authority ferry dock." },
+  { city: "Hartford", state: "CT", hours: 2.0, fareLow: 12, fareHigh: 28, carriers: ["Peter Pan","Greyhound"], vibe: "city", why: "Mark Twain House and the Wadsworth Atheneum." },
+  { city: "Portland", state: "ME", hours: 2.25, fareLow: 15, fareHigh: 32, carriers: ["Concord Coach"], vibe: "coast", why: "Old Port food scene, lighthouses, Casco Bay ferries." },
+  { city: "Northampton", state: "MA", hours: 2.5, fareLow: 18, fareHigh: 34, carriers: ["Peter Pan"], vibe: "smalltown", why: "College-town cafes, bookstores, Pioneer Valley hikes." },
+  { city: "New Haven", state: "CT", hours: 3.0, fareLow: 14, fareHigh: 30, carriers: ["Peter Pan","Greyhound","FlixBus"], vibe: "city", why: "Apizza on Wooster St and free Yale museums." },
+  { city: "North Conway", state: "NH", hours: 3.5, fareLow: 30, fareHigh: 42, carriers: ["Concord Coach"], vibe: "nature", why: "White Mountains base for hiking and skiing." },
+  { city: "Albany", state: "NY", hours: 3.5, fareLow: 18, fareHigh: 40, carriers: ["Greyhound","FlixBus"], vibe: "city", why: "Gateway to the Hudson Valley and Saratoga." },
+  { city: "Bangor (Acadia gateway)", state: "ME", hours: 4.0, fareLow: 35, fareHigh: 50, carriers: ["Concord Coach"], vibe: "nature", why: "Jump-off for Acadia National Park and Bar Harbor." },
+  { city: "New York City", state: "NY", hours: 4.5, fareLow: 15, fareHigh: 39, carriers: ["FlixBus","Megabus","Peter Pan","Greyhound"], vibe: "city", why: "The cheapest big-city trip from Boston, with buses almost every hour." },
+  { city: "Burlington", state: "VT", hours: 4.75, fareLow: 30, fareHigh: 55, carriers: ["Greyhound","Vermont Translines"], vibe: "nature", why: "Lake Champlain sunsets, Church St, nearby ski areas." },
+  { city: "Philadelphia", state: "PA", hours: 7.0, fareLow: 25, fareHigh: 50, carriers: ["Greyhound","FlixBus","Peter Pan"], vibe: "city", why: "Reading Terminal Market, Old City, cheap eats." },
+  { city: "Baltimore", state: "MD", hours: 8.0, fareLow: 30, fareHigh: 55, carriers: ["Greyhound","FlixBus"], vibe: "city", why: "Inner Harbor, Fells Point, crab shacks." },
+  { city: "Washington", state: "DC", hours: 8.75, fareLow: 30, fareHigh: 60, carriers: ["Greyhound","FlixBus","Peter Pan"], vibe: "city", why: "Free Smithsonian museums all weekend." }
+];
+
+const $ = id => document.getElementById(id);
+let list = BASELINE.map(d => ({ ...d }));
+let lastRefresh = null;
+let source = "Baseline list";
+let errorMsg = "";
+
+// Clock
+function tick() {
+  const now = new Date();
+  const opts = { timeZone: "America/New_York" };
+  $("clock").firstChild.nodeValue = now.toLocaleTimeString("en-US", { ...opts, hour: "2-digit", minute: "2-digit" });
+  $("date").textContent = now.toLocaleDateString("en-US", { ...opts, weekday: "short", month: "short", day: "numeric" }) + " · Boston";
+}
+tick(); setInterval(tick, 15000);
+
+function fmtHours(h) {
+  const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+  return mm ? `${hh}h ${String(mm).padStart(2, "0")}m` : `${hh}h`;
+}
+
+// Cheapest-date logic: midweek (Tue out), booked 7+ days ahead, skipping holiday peaks.
+const DAY = 864e5;
+function bostonToday() {
+  const s = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  return new Date(s + "T12:00:00");
+}
+function thanksgiving(y) { const d = new Date(y, 10, 1, 12); d.setDate(1 + ((4 - d.getDay() + 7) % 7) + 21); return d; }
+function isPeak(d) {
+  const y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+  const tg = thanksgiving(y);
+  if (d >= new Date(tg - 2 * DAY) && d <= new Date(+tg + 4 * DAY)) return true;
+  if ((m === 11 && day >= 19) || (m === 0 && day <= 4)) return true;
+  if (m === 6 && day <= 7) return true;
+  return false;
+}
+function cheapWindows(hours) {
+  const nights = hours <= 3 ? 1 : 2;
+  let d = new Date(+bostonToday() + 7 * DAY);
+  const out = [];
+  while (out.length < 2) {
+    if (d.getDay() === 2) {
+      const ret = new Date(+d + nights * DAY);
+      if (!isPeak(d) && !isPeak(ret)) out.push([d, ret]);
+    }
+    d = new Date(+d + DAY);
+  }
+  return out;
+}
+function parseISO(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s))) return null;
+  const d = new Date(s + "T12:00:00");
+  return isNaN(d) ? null : d;
+}
+const fmtD = d => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+const fmtShort = d => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+const iso = d => d.toLocaleDateString("en-CA");
+const NIGHTS_OPTS = [1, 2, 3, 4, 5];
+const tripNights = d => $("nights").value === "auto" ? (d.hours <= 3 ? 1 : 2) : +$("nights").value;
+// One-way fare estimate for a departure date: route average adjusted for lead time, weekday and peaks.
+const avgFare = d => Math.round((d.fareLow + d.fareHigh) / 2);
+function estFare(d, dep) {
+  const lead = Math.max(0, Math.round((+dep - +bostonToday()) / DAY));
+  let m = lead < 7 ? 0.9 + 0.5 * Math.pow((7 - lead) / 7, 1.5) : 0.9 + 0.04 * Math.min(1, (lead - 7) / 21);
+  m *= [1.15, 1.0, 0.92, 0.92, 0.95, 1.15, 1.0][dep.getDay()];
+  if (isPeak(dep)) m *= 1.35;
+  return Math.max(d.fareLow, Math.round(avgFare(d) * m));
+}
+// Round trip = outbound leg + return leg, each priced for its own day.
+const rtFare = (d, dep, ret) => estFare(d, dep) + estFare(d, ret), rtAvg = d => 2 * avgFare(d);
+function getWindow() {
+  const w = $("when").value; if (w === "best") return null;
+  const t = bostonToday();
+  if (w !== "custom") return [t, new Date(+t + (+w - 1) * DAY)];
+  let a = parseISO($("from").value) || t, b = parseISO($("to").value) || new Date(+a + 13 * DAY);
+  if (a < t) a = t; if (b < a) b = a; if (+b - +a > 89 * DAY) b = new Date(+a + 89 * DAY);
+  return [a, b];
+}
+function windowDays(win) { const out = []; for (let x = +win[0]; x <= +win[1]; x += DAY) out.push(new Date(x)); return out; }
+function plan(d) {
+  const win = getWindow();
+  if (win) {
+    let best = null;
+    for (const dep of windowDays(win)) { const ret = new Date(+dep + tripNights(d) * DAY), f = rtFare(d, dep, ret); if (!best || f < best.fare) best = { dep, ret, fare: f }; }
+    return { ...best, out: estFare(d, best.dep), back: estFare(d, best.ret), tip: "cheapest round trip in your range" };
+  }
+  const cw = cheapWindows(d.hours), dep = d.depart || cw[0][0];
+  const ret = $("nights").value === "auto" ? (d.ret || cw[0][1]) : new Date(+dep + tripNights(d) * DAY);
+  return { dep, ret, fare: rtFare(d, dep, ret), out: estFare(d, dep), back: estFare(d, ret), tip: d.dateTip || `or ${fmtShort(cw[1][0])} → ${fmtShort(cw[1][1])} · midweek is cheapest` };
+}
+function vsCell(d, fare) {
+  const c = document.createElement("div"); c.className = "vs"; c.setAttribute("role", "cell");
+  d = { fareLow: 2 * d.fareLow, fareHigh: 2 * d.fareHigh };
+  const avg = Math.round((d.fareLow + d.fareHigh) / 2), pct = Math.round((fare / avg - 1) * 100);
+  const pos = Math.max(0, Math.min(100, (fare - d.fareLow) / Math.max(1, d.fareHigh - d.fareLow) * 100));
+  const lbl = document.createElement("div"); lbl.className = "lbl";
+  lbl.textContent = Math.abs(pct) < 5 ? "About average" : `${Math.abs(pct)}% ${pct < 0 ? "below" : "above"} average`;
+  const sc = document.createElement("div"); sc.className = "scale";
+  sc.setAttribute("role", "img"); sc.setAttribute("aria-label", `$${fare} estimated, average $${avg}, usual range $${d.fareLow} to $${d.fareHigh}`);
+  const tick = document.createElement("span"); tick.className = "avg";
+  const dot = document.createElement("span"); dot.className = "dot " + (Math.abs(pct) < 5 ? "eq" : pct < 0 ? "lo" : "hi"); dot.style.left = pos + "%";
+  dot.title = `$${fare} vs. $${avg} average`;
+  sc.append(tick, dot);
+  const ends = document.createElement("div"); ends.className = "ends";
+  for (const t of [`$${d.fareLow}`, `avg $${avg}`, `$${d.fareHigh}+`]) { const sp = document.createElement("span"); sp.textContent = t; ends.append(sp); }
+  c.append(lbl, sc, ends);
+  return c;
+}
+function renderWeek(rows) {
+  const win = getWindow(), box = $("week"); box.hidden = !win || !rows.length; if (box.hidden) return;
+  const deps = windowDays(win).slice(0, 31), sel = $("nights").value;
+  const sign = p => (p > 0 ? "+" : "") + p + "%";
+  const cells = deps.map(dep => NIGHTS_OPTS.map(n => {
+    const ret = new Date(+dep + n * DAY);
+    const pct = Math.round(rows.reduce((s, d) => s + rtFare(d, dep, ret) / rtAvg(d) - 1, 0) / rows.length * 100);
+    return { dep, ret, n, pct, peak: isPeak(dep) || isPeak(ret) };
+  }));
+  const flat = cells.flat(), best = flat.reduce((a, b) => b.pct < a.pct ? b : a), worst = flat.reduce((a, b) => b.pct > a.pct ? b : a);
+  const nl = n => `${n} night${n > 1 ? "s" : ""}`;
+  $("weekTitle").textContent = `Round-trip fares by departure day and trip length, ${fmtShort(win[0])} to ${fmtShort(win[1])}`;
+  const sum = $("weekSum"); sum.textContent = "";
+  sum.append("Cheapest: "); const b1 = document.createElement("b"); b1.textContent = `leave ${fmtD(best.dep)}, back ${fmtD(best.ret)} (${nl(best.n)}), ${sign(best.pct)} vs. average`; sum.append(b1);
+  if (worst.pct - best.pct >= 3) { sum.append(". Priciest: "); const b2 = document.createElement("b"); b2.textContent = `leave ${fmtD(worst.dep)}, back ${fmtD(worst.ret)} (${sign(worst.pct)})${worst.peak ? ", holiday peak" : ""}`; sum.append(b2); }
+  sum.append(".");
+  if (windowDays(win).length > 31) sum.append(" The grid shows the first 31 days.");
+  const t = document.createElement("table"), th = document.createElement("thead"), hr = document.createElement("tr");
+  const h0 = document.createElement("th"); h0.textContent = "Leave"; hr.append(h0);
+  for (const n of NIGHTS_OPTS) { const h = document.createElement("th"); h.scope = "col"; h.textContent = nl(n); if (sel === String(n)) h.className = "sel"; hr.append(h); }
+  th.append(hr); t.append(th);
+  const tb = document.createElement("tbody");
+  for (const row of cells) {
+    const tr = document.createElement("tr"), rh = document.createElement("th"); rh.scope = "row"; rh.textContent = fmtD(row[0].dep); tr.append(rh);
+    for (const x of row) {
+      const td = document.createElement("td"); if (x === best) td.className = "best";
+      const b = document.createElement("button"); b.type = "button"; b.textContent = sign(x.pct);
+      const k = Math.min(1, Math.abs(x.pct) / 40), col = x.pct < -4 ? "--lo" : x.pct > 4 ? "--hi" : null;
+      b.style.background = col ? `color-mix(in srgb, var(${col}) ${Math.round(15 + k * 50)}%, var(--mid))` : "var(--mid)";
+      b.title = `Leave ${fmtD(x.dep)}, back ${fmtD(x.ret)}: ${sign(x.pct)} vs. average${x.peak ? " (holiday peak)" : ""}. Click to use ${nl(x.n)}.`;
+      b.setAttribute("aria-label", b.title);
+      b.addEventListener("click", () => { $("nights").value = String(x.n); render(); });
+      td.append(b); tr.append(td);
+    }
+    tb.append(tr);
+  }
+  t.append(tb);
+  const grid = $("days"); grid.textContent = ""; grid.append(t);
+}
+
+function render() {
+  const budget = +$("budget").value, hours = +$("hours").value, vibe = $("vibe").value, sort = $("sort").value;
+  $("budgetOut").textContent = "$" + budget;
+  $("hoursOut").textContent = hours + "h";
+  $("customBox").classList.toggle("on", $("when").value === "custom");
+  $("datesHead").textContent = getWindow() ? "Best dates in range" : "Cheapest dates";
+  const plans = new Map(list.map(d => [d, plan(d)]));
+  let rows = list.filter(d => plans.get(d).fare <= budget && d.hours <= hours && (vibe === "any" || d.vibe === vibe));
+  const key = { fare: d => plans.get(d).fare, time: d => d.hours, value: d => plans.get(d).fare / Math.max(d.hours, .5) }[sort];
+  rows.sort((a, b) => key(a) - key(b));
+
+  const box = $("rows");
+  box.textContent = "";
+  if (!rows.length) {
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = "No destinations match. Raise the fare or ride-time limit, or switch trip style to Anything.";
+    box.append(e);
+  }
+  for (const d of rows) {
+    const r = document.createElement("div");
+    r.className = "row" + (d.isNew ? " new" : "");
+    r.setAttribute("role", "row");
+
+    const dest = document.createElement("div"); dest.className = "dest"; dest.setAttribute("role", "cell");
+    const s = document.createElement("strong"); s.textContent = `${d.city}, ${d.state}`;
+    const p = document.createElement("p"); p.textContent = d.why;
+    dest.append(s, p);
+
+    const t = document.createElement("div"); t.className = "num time"; t.setAttribute("role", "cell");
+    t.textContent = fmtHours(d.hours);
+    const ts = document.createElement("small"); ts.textContent = "one way"; t.append(ts);
+
+    const f = document.createElement("div"); f.className = "num fare"; f.setAttribute("role", "cell");
+    const pl = plans.get(d), dep = pl.dep, ret = pl.ret;
+    f.textContent = "~$" + pl.fare;
+    const fs = document.createElement("small"); fs.textContent = `round trip · $${pl.out} out, $${pl.back} back`; f.append(fs);
+    const vs = vsCell(d, pl.fare);
+
+    const dt = document.createElement("div"); dt.className = "dates"; dt.setAttribute("role", "cell");
+    const main = document.createElement("b"); main.textContent = `${fmtD(dep)} → ${fmtD(ret)}`;
+    const alt = document.createElement("small");
+    alt.textContent = pl.tip;
+    dt.append(main, alt);
+
+    const c = document.createElement("div"); c.className = "carriers"; c.setAttribute("role", "cell");
+    for (const name of d.carriers) {
+      const url = CARRIERS[name];
+      const el = document.createElement(url ? "a" : "span");
+      el.textContent = name;
+      if (url) { el.href = url; el.target = "_blank"; el.rel = "noopener"; }
+      c.append(el);
+    }
+
+    const pill = document.createElement("div"); pill.setAttribute("role", "cell");
+    if (d.isNew) { pill.className = "pill fresh"; pill.textContent = "New pick"; }
+    else if (pl.fare <= 30 || pl.fare <= rtAvg(d) * 0.85) { pill.className = "pill deal"; pill.textContent = "Deal"; }
+    else { pill.className = "pill std"; pill.textContent = d.hours <= 3 ? "Day trip" : "Weekend"; }
+
+    r.append(dest, t, f, vs, dt, c, pill);
+    box.append(r);
+  }
+
+  renderWeek(rows);
+  const st = $("status"); st.textContent = "";
+  const add = (label, val, cls) => { const sp = document.createElement("span"); if (cls) sp.className = cls; sp.append(label); if (val) { const b = document.createElement("b"); b.textContent = val; sp.append(b); } st.append(sp); };
+  add("Showing ", `${rows.length} of ${list.length}`);
+  add("Source: ", source);
+  if (lastRefresh) add("Refreshed ", lastRefresh.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
+  if (errorMsg) add(errorMsg, "", "err");
+}
+
+{ const t = bostonToday(); $("from").value = iso(t); $("to").value = iso(new Date(+t + 13 * DAY)); $("from").min = $("to").min = iso(t); }
+["budget", "hours", "vibe", "sort", "when", "from", "to", "nights"].forEach(id => $(id).addEventListener("input", render));
+$("reset").addEventListener("click", () => { list = BASELINE.map(d => ({ ...d })); source = "Baseline list"; lastRefresh = null; errorMsg = ""; render(); });
+
+// Live refresh via Claude
+let samplePromise = window.claude?.use ? window.claude.use("sample") : Promise.resolve(null);
+const btn = $("refresh");
+
+const VIBES = { any: "any style", city: "big cities", coast: "beach and coastal towns", nature: "mountains and outdoors", smalltown: "small towns and food" };
+
+btn.addEventListener("click", async () => {
+  const sample = await samplePromise;
+  const ask = sample
+    ? p => sample.json(p, { cache: false })
+    : async p => {
+        const r = await fetch("/api/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: p }) });
+        if (r.status === 404) throw { code: "no_backend" };
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j) throw { code: (j && j.code) || "upstream_error" };
+        return j.data;
+      };
+  btn.disabled = true; btn.classList.add("spin"); btn.querySelector("span").textContent = "Finding trips...";
+  errorMsg = "";
+  const today = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const prev = list.map(d => d.city).join("; ");
+  const prompt =
+`Today is ${today}. A budget traveler leaving from Boston's South Station wants cheap DOMESTIC (US only) bus trips.
+Filters: max round-trip fare $${$("budget").value} (about half that each way), max ride ${$("hours").value} hours, style: ${VIBES[$("vibe").value]}.
+Suggest 12 destinations reachable by a direct or one-transfer intercity bus from Boston. Mix in at least 5 that are NOT on this current list: ${prev}.
+Consider the season and any upcoming holidays or events for the "why" line.
+Use only these carriers when they actually serve the route: ${Object.keys(CARRIERS).join(", ")}.
+Give realistic typical one-way advance fares in USD. Be honest; do not invent routes.
+${getWindow() ? `They want to leave between ${iso(getWindow()[0])} and ${iso(getWindow()[1])}; favor places worth visiting then, and set "depart" inside that range.\n` : ""}For each, pick the cheapest likely travel dates ${getWindow() ? "inside that range" : "in the next 8 weeks: depart at least 7 days from today"}, prefer Tue/Wed/Thu, avoid holiday rush (Thanksgiving week, Dec 19-Jan 4) unless a local event makes another date worth it. Day trips (under 3h) can return the next day.${$("nights").value !== "auto" ? ` They want to stay ${$("nights").value} night(s).` : ""}
+Reply with ONLY a JSON array, each item:
+{"city": string, "state": two-letter code, "hours": number (one-way ride hours), "fareLow": integer, "fareHigh": integer, "carriers": string[], "vibe": "city"|"coast"|"nature"|"smalltown", "why": string (under 90 chars, specific and seasonal), "depart": "YYYY-MM-DD", "return": "YYYY-MM-DD", "dateTip": string (under 60 chars, why these dates are cheap)}`;
+  try {
+    const out = await ask(prompt);
+    if (!Array.isArray(out)) throw { code: "invalid_json" };
+    const old = new Set(list.map(d => d.city.toLowerCase()));
+    const clean = out.map(d => ({
+      city: String(d.city || "").slice(0, 60),
+      state: String(d.state || "").slice(0, 2).toUpperCase(),
+      hours: Math.max(0.5, Math.min(24, Number(d.hours) || 0)),
+      fareLow: Math.max(1, Math.round(Number(d.fareLow) || 0)),
+      fareHigh: Math.max(1, Math.round(Number(d.fareHigh) || Number(d.fareLow) || 0)),
+      carriers: Array.isArray(d.carriers) ? d.carriers.map(String).slice(0, 5) : [],
+      vibe: ["city", "coast", "nature", "smalltown"].includes(d.vibe) ? d.vibe : "city",
+      why: String(d.why || "").slice(0, 140),
+      depart: parseISO(d.depart),
+      ret: parseISO(d.return),
+      dateTip: String(d.dateTip || "").slice(0, 80)
+    })).filter(d => d.city && d.hours && d.fareLow);
+    const floor = +bostonToday();
+    clean.forEach(d => {
+      if (!d.depart || !d.ret || +d.depart < floor || +d.ret < +d.depart) { d.depart = null; d.ret = null; d.dateTip = ""; }
+    });
+    if (!clean.length) throw { code: "empty_completion" };
+    clean.forEach(d => { d.isNew = !old.has(d.city.toLowerCase()); });
+    list = clean;
+    source = "Claude's picks for today";
+    lastRefresh = new Date();
+  } catch (e) {
+    const code = e && e.code;
+    errorMsg = {
+      not_granted: "Refresh is off because Claude access wasn't allowed for this page.",
+      sampling_disabled: "Claude isn't available on this account.",
+      rate_limited: "Too many refreshes. Wait a minute and try again.",
+      invalid_json: "Claude's answer couldn't be read. Try again.",
+      no_backend: "Refresh needs Claude, which isn't available in this view.",
+      cli_missing: "The local server couldn't find the claude CLI.",
+      timeout: "Claude took too long. Try again.",
+      cancelled: ""
+    }[code] ?? "Refresh failed. Try again in a moment.";
+    if (code === "not_granted" || code === "sampling_disabled") btn.hidden = true;
+  } finally {
+    btn.disabled = false; btn.classList.remove("spin"); btn.querySelector("span").textContent = "Refresh destinations";
+    render();
+  }
+});
+
+render();
+</script>
+
+</body></html>

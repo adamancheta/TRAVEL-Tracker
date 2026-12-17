@@ -1,0 +1,305 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>2027 Travel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --bg: #edf2f7; --panel: #ffffff; --ink: #102a43; --muted: #587089; --line: #d3dde8; --soft: #f3f6fa;
+  --accent: #0b6bcb; --accent-ink: #ffffff; --accent-bg: #e3effb; --led: #102a43; --deal: #1f7a4d; --deal-bg: #e1f3e9; --warn: #b45309; --warn-bg: #fdf0dc;
+  --display: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  --mono: "Overpass Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #08111f; --panel: #0f1b2e; --ink: #e4ecf6; --muted: #8b9cb4; --line: #1f2f48; --soft: #132239;
+    --accent: #5cb3ff; --accent-ink: #04121f; --accent-bg: #10294a; --led: #ffd166; --deal: #6fdc9f; --deal-bg: #12301f; --warn: #f5b85c; --warn-bg: #2e2410;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #08111f; --panel: #0f1b2e; --ink: #e4ecf6; --muted: #8b9cb4; --line: #1f2f48; --soft: #132239;
+  --accent: #5cb3ff; --accent-ink: #04121f; --accent-bg: #10294a; --led: #ffd166; --deal: #6fdc9f; --deal-bg: #12301f; --warn: #f5b85c; --warn-bg: #2e2410;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--display); font-size: 15px; line-height: 1.5; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1140px; margin: 0 auto; display: grid; gap: 20px; min-width: 0; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font-weight: 800; font-size: clamp(28px, 5vw, 44px); line-height: 1.05; margin: 4px 0 0; letter-spacing: -.01em; }
+h1 span { color: var(--accent); }
+.total { font-family: var(--mono); color: var(--led); font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.total small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; }
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+button { font: 600 13px var(--display); background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+h2.sec { margin: 6px 0 0; font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+.lineup { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.slot { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.slot.on { border-color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+.slot .wk { font-family: var(--mono); font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.slot .dest { font-weight: 800; font-size: 18px; line-height: 1.2; }
+.slot.off .dest { color: var(--muted); font-weight: 600; }
+.slot .amt { font-family: var(--mono); font-weight: 600; color: var(--led); font-variant-numeric: tabular-nums; }
+
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+table.matrix { border-collapse: collapse; width: 100%; min-width: 680px; font-size: 14px; }
+.matrix th, .matrix td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.matrix thead th { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.matrix thead th small { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.matrix tbody th { font-weight: 800; white-space: nowrap; }
+.matrix tbody tr:last-child > * { border-bottom: 0; }
+.cell b { display: block; font-family: var(--mono); font-size: 16px; font-variant-numeric: tabular-nums; }
+.cell span { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+td.pick { background: var(--accent-bg); }
+td.pick b { color: var(--accent); }
+.tag { display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; border-radius: 3px; padding: 1px 6px; margin-top: 4px; }
+.tag.pick { background: var(--accent); color: var(--accent-ink); }
+.tag.low { background: var(--deal-bg); color: var(--deal); }
+.tag.err { background: var(--warn-bg); color: var(--warn); }
+td.na { color: var(--muted); font-size: 12.5px; }
+
+.trips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 16px; }
+.trip { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.trip h3 { margin: 0; font-weight: 800; font-size: 22px; line-height: 1.15; }
+.trip h3 .rank { font-family: var(--mono); font-size: 13px; color: var(--muted); font-weight: 600; margin-right: 8px; }
+.trip h3 .code { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 600; margin-left: 6px; }
+.when { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-top: 2px; }
+.pill { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-radius: 4px; padding: 3px 8px; white-space: nowrap; }
+.pill.soon { background: var(--warn-bg); color: var(--warn); }
+.pill.ok { background: var(--deal-bg); color: var(--deal); }
+.live { background: var(--soft); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.live .now { font-family: var(--mono); font-size: 26px; font-weight: 600; color: var(--led); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.live .now small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+.live .meta { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+.live svg { display: block; }
+.verdict { font-family: var(--mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.verdict.good { color: var(--deal); } .verdict.bad { color: var(--warn); }
+ol.legs { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; border-left: 2px solid var(--line); padding-left: 12px; font-size: 14px; }
+ol.legs b { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent); margin-right: 6px; }
+table.costs { border-collapse: collapse; width: 100%; font-size: 14px; }
+.costs td { padding: 5px 0; border-top: 1px solid var(--line); }
+.costs td.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; padding-left: 12px; }
+.costs tr.sum td { font-weight: 800; color: var(--led); border-top: 2px solid var(--ink); }
+.links { display: flex; flex-wrap: wrap; gap: 6px; }
+.links a { font-size: 12.5px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; color: var(--ink); text-decoration: none; }
+.links a:hover { border-color: var(--accent); color: var(--accent); }
+.book { display: grid; gap: 6px; }
+.links a.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.links a.main:hover { color: var(--accent-ink); opacity: .9; }
+.tip { margin: 0; font-size: 13px; color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 8px; }
+.panel h2 { margin: 0; font-size: 17px; font-weight: 800; }
+.panel ul, .panel ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.note { color: var(--muted); font-size: 13px; max-width: 80ch; margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <style>nav.tabs{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--mono);font-size:13px}nav.tabs a{color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 14px}nav.tabs a[aria-current]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}</style><nav class="tabs"><a href="/">Bus</a><a href="/flights-us.html">US flights</a><a href="/flights-intl.html">International flights</a><a href="/trips.html" aria-current="page">2027 travel</a></nav>
+  <header>
+    <div>
+      <div class="eyebrow">Spring 2027 · 5 long weekends · 4 trips</div>
+      <h1>2027 travel, <span>cheapest lineup</span></h1>
+    </div>
+    <div class="total" id="total">—<small>Lineup total, 4 trips</small></div>
+  </header>
+  <div class="status"><button id="check" type="button">Check prices now</button><span id="status">Loading prices…</span></div>
+
+  <h2 class="sec">Cheapest lineup right now</h2>
+  <section class="lineup" id="lineup" aria-label="Weekend lineup"></section>
+
+  <h2 class="sec">Trip cost on every weekend</h2>
+  <div class="scroll"><table class="matrix" id="matrix"></table></div>
+  <p class="note">Each cell is the full trip cost from Boston, and its fare links to that booking: today's lowest round-trip fare (or both overnight FlixBus tickets) plus the hostel, local transport and food estimates. The lineup is whichever one-trip-per-weekend combination costs least, so trips move between weekends as fares change. Every fare is rechecked about every 20 minutes while the local server runs, and the page reloads them automatically.</p>
+
+  <h2 class="sec">Trips, cheapest first</h2>
+  <section class="trips" id="trips" aria-label="Trips"></section>
+
+  <div class="cols">
+    <section class="panel">
+      <h2>Book in this order</h2>
+      <ol id="order"></ol>
+    </section>
+    <section class="panel">
+      <h2>Discounts to use</h2>
+      <ul>
+        <li><b>FlixBus student fare</b> on the Montreal buses. Pick "student" when booking and carry your Husky Card.</li>
+        <li><b>Hostelling International membership</b>: member rates at HI hostels, including Auberge Internationale de Québec. Only worth it if it costs less than you save.</li>
+        <li><b>StudentUniverse</b>: compare its fares against Google Flights before booking.</li>
+        <li><b>Airline sale emails</b> from JetBlue, Frontier and Spirit, where most real promo codes show up.</li>
+        <li><b>Personal item only</b>: bag fees on basic economy can cost more than the ticket.</li>
+      </ul>
+    </section>
+  </div>
+
+  <p class="note">Fares are read directly from the Google Flights results page and FlixBus (no paid APIs), priced before the student discount. Hostel, shuttle, Montreal–Quebec bus and food figures are estimates from the plan, not quotes. Good Friday trips leave Thursday afternoon after morning classes and are back Sunday; the others leave Friday evening and are back Monday. Bring your passport for Guatemala and Canada.</p>
+</div>
+
+<script>
+window.SNAPSHOT = {"cells": {"gua:mlk": {"history": [["2026-12-16T22:37", 533]], "price": 533, "airline": "American", "stops": 2, "minutes": 1083, "level": "typical", "typical": [245, 770], "error": "no fares on the Google Flights page", "checked": "2026-12-16T22:37", "low": 533}, "atl:good": {"history": [["2026-12-16T22:37", 334], ["2026-12-16T22:48", 334]], "price": 334, "airline": "Frontier", "stops": 1, "minutes": 1707, "level": "high", "typical": null, "error": null, "checked": "2026-12-16T22:48", "low": 334, "dep": "10:24 AM", "arr": "2:51 PM", "book_when": "later, Jan 3 \u2013 Mar 11 Prices are currently high", "flights": null, "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTAzLTI1agcIARIDQk9TcgcIARIDQVRMGh4SCjIwMjctMDMtMjhqBwgBEgNBVExyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD"}, "sju:memorial": {"history": [["2026-12-16T22:37", 520]], "price": 520, "airline": "Frontier", "stops": 0, "minutes": 243, "level": "high", "typical": [210, 445], "error": "no fares on the Google Flights page", "checked": "2026-12-16T22:37", "low": 520}, "yul:mlk": {"history": [["2026-12-16T22:38", 133.98], ["2026-12-16T22:40", 133.98], ["2026-12-16T22:44", 133.98], ["2026-12-16T22:44", 133.98], ["2026-12-16T22:44", 133.98], ["2026-12-16T22:49", 133.98]], "price": 133.98, "legs": [{"time": "23:45", "arrive": "2027-01-16T07:20", "price": 65.99}, {"time": "23:30", "arrive": "2027-01-19T07:35", "price": 67.99}], "airline": "FlixBus", "stops": 0, "error": null, "checked": "2026-12-16T22:49", "low": 133.98}, "yul:pres": {"history": [["2026-12-16T22:38", 173.98], ["2026-12-16T22:40", 173.98], ["2026-12-16T22:44", 173.98], ["2026-12-16T22:44", 173.98], ["2026-12-16T22:44", 173.98], ["2026-12-16T22:49", 173.98]], "price": 173.98, "legs": [{"time": "23:45", "arrive": "2027-02-13T07:20", "price": 86.99}, {"time": "23:30", "arrive": "2027-02-16T07:35", "price": 86.99}], "airline": "FlixBus", "stops": 0, "error": null, "checked": "2026-12-16T22:49", "low": 173.98}, "yul:good": {"history": [["2026-12-16T22:38", 135.98], ["2026-12-16T22:40", 135.98], ["2026-12-16T22:44", 135.98], ["2026-12-16T22:44", 135.98], ["2026-12-16T22:45", 135.98], ["2026-12-16T22:48", 135.98]], "price": 135.98, "legs": [{"time": "23:45", "arrive": "2027-03-26T07:20", "price": 65.99}, {"time": "23:30", "arrive": "2027-03-29T07:35", "price": 69.99}], "airline": "FlixBus", "stops": 0, "error": null, "checked": "2026-12-16T22:48", "low": 135.98}, "yul:patriots": {"history": [["2026-12-16T22:39", 144.98], ["2026-12-16T22:40", 144.98], ["2026-12-16T22:44", 144.98], ["2026-12-16T22:44", 144.98], ["2026-12-16T22:45", 144.98], ["2026-12-16T22:49", 144.98]], "price": 144.98, "legs": [{"time": "23:45", "arrive": "2027-04-17T07:20", "price": 69.99}, {"time": "23:30", "arrive": "2027-04-20T07:35", "price": 74.99}], "airline": "FlixBus", "stops": 0, "error": null, "checked": "2026-12-16T22:49", "low": 144.98}, "yul:memorial": {"history": [["2026-12-16T22:39", 151.98], ["2026-12-16T22:40", 151.98], ["2026-12-16T22:44", 151.98], ["2026-12-16T22:44", 151.98], ["2026-12-16T22:45", 151.98], ["2026-12-16T22:49", 151.98]], "price": 151.98, "legs": [{"time": "23:45", "arrive": "2027-05-29T07:20", "price": 81.99}, {"time": "23:30", "arrive": "2027-06-01T07:35", "price": 69.99}], "airline": "FlixBus", "stops": 0, "error": null, "checked": "2026-12-16T22:49", "low": 151.98}, "gua:pres": {"history": [["2026-12-16T22:39", 599]], "price": 599, "airline": "United", "stops": 2, "minutes": 894, "level": "high", "typical": [240, 475], "error": "no fares on the Google Flights page", "checked": "2026-12-16T22:39", "low": 599}, "gua:good": {"history": [["2026-12-16T22:48", 614]], "error": null, "checked": "2026-12-16T22:48", "price": 614, "airline": "Delta", "stops": 1, "minutes": 1110, "dep": "8:20 PM", "arr": "12:50 PM", "level": "typical", "book_when": null, "typical": null, "flights": null, "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTAzLTI1agcIARIDQk9TcgcIARIDR1VBGh4SCjIwMjctMDMtMjhqBwgBEgNHVUFyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD", "low": 614}, "gua:patriots": {"history": [], "error": "no fares on the Google Flights page", "checked": "2026-12-16T22:39"}, "gua:memorial": {"history": [["2026-12-16T22:39", 392], ["2026-12-16T22:44", 392], ["2026-12-16T22:44", 392], ["2026-12-16T22:48", 392]], "price": 392, "airline": "Avianca. Operated by Taca International Airlines - Taca, Taca International Airlines - Taca", "stops": 1, "minutes": 500, "level": "typical", "typical": null, "error": null, "checked": "2026-12-16T22:48", "low": 392, "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTA1LTI4agcIARIDQk9TcgcIARIDR1VBGh4SCjIwMjctMDUtMzFqBwgBEgNHVUFyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD", "flights": null, "dep": "4:50 PM", "arr": "11:10 PM", "book_when": null}, "atl:mlk": {"history": [["2026-12-16T22:39", 248], ["2026-12-16T22:44", 248], ["2026-12-16T22:44", 248]], "price": 248, "airline": "Frontier", "stops": 0, "minutes": 195, "level": "typical", "typical": [75, 310], "error": "no fares on the Google Flights page", "checked": "2026-12-16T22:44", "low": 248, "url": "https://www.google.com/travel/flights?hl=en&gl=us&curr=USD&tfs=CBwQAhoeEgoyMDI3LTAxLTE1agcIARIDQk9TcgcIARIDQVRMGh4SCjIwMjctMDEtMThqBwgBEgNBVExyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ", "flights": [{"no": "F9 1773", "from": "BOS", "dep": "2027-01-15 08:30", "to": "ATL", "arr": "2027-01-15 11:45", "airline": "Frontier"}]}, "atl:pres": {"history": [["2026-12-16T22:39", 349], ["2026-12-16T22:48", 349]], "price": 349, "airline": "Frontier", "stops": 0, "minutes": 195, "level": "high", "typical": null, "error": null, "checked": "2026-12-16T22:48", "low": 349, "dep": "8:44 AM", "arr": "11:59 AM", "book_when": null, "flights": null, "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTAyLTEyagcIARIDQk9TcgcIARIDQVRMGh4SCjIwMjctMDItMTVqBwgBEgNBVExyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD"}, "atl:patriots": {"history": [["2026-12-16T22:40", 415], ["2026-12-16T22:48", 483]], "price": 483, "airline": "Frontier", "stops": 0, "minutes": 179, "level": "high", "typical": null, "error": null, "checked": "2026-12-16T22:48", "low": 415, "dep": "9:46 AM", "arr": "12:45 PM", "book_when": "later, Jan 15 \u2013 Mar 6 Prices are currently high", "flights": null, "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTA0LTE2agcIARIDQk9TcgcIARIDQVRMGh4SCjIwMjctMDQtMTlqBwgBEgNBVExyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD"}, "atl:memorial": {"history": [["2026-12-16T22:40", 368], ["2026-12-16T22:48", 368]], "price": 368, "airline": "Frontier", "stops": 0, "minutes": 179, "level": "high", "typical": null, "error": null, "checked": "2026-12-16T22:48", "low": 368, "dep": "9:46 AM", "arr": "12:45 PM", "book_when": "later, Feb 2 \u2013 May 3 Prices are currently high", "flights": null, "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTA1LTI4agcIARIDQk9TcgcIARIDQVRMGh4SCjIwMjctMDUtMzFqBwgBEgNBVExyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD"}, "sju:mlk": {"history": [["2026-12-16T22:40", 347]], "price": 347, "airline": "American", "stops": 2, "minutes": 1175, "level": "typical", "typical": [180, 465], "error": "no fares on the Google Flights page", "checked": "2026-12-16T22:40", "low": 347}, "sju:pres": {"history": [["2026-12-16T22:40", 428], ["2026-12-16T22:44", 428], ["2026-12-16T22:44", 428], ["2026-12-16T22:48", 428]], "price": 428, "airline": "American", "stops": 2, "minutes": 1074, "level": "high", "typical": null, "error": null, "checked": "2026-12-16T22:48", "low": 428, "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTAyLTEyagcIARIDQk9TcgcIARIDU0pVGh4SCjIwMjctMDItMTVqBwgBEgNTSlVyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD", "flights": null, "dep": "5:28 PM", "arr": "12:22 PM", "book_when": null}, "sju:good": {"history": [["2026-12-16T22:40", 443], ["2026-12-16T22:49", 443]], "price": 443, "airline": "Frontier", "stops": 1, "minutes": 926, "level": "typical", "typical": null, "error": null, "checked": "2026-12-16T22:49", "low": 443, "dep": "10:24 AM", "arr": "1:50 AM", "book_when": null, "flights": null, "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTAzLTI1agcIARIDQk9TcgcIARIDU0pVGh4SCjIwMjctMDMtMjhqBwgBEgNTSlVyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD"}, "sju:patriots": {"history": [["2026-12-16T22:40", 470]], "price": 470, "airline": "American", "stops": 2, "minutes": 971, "level": "high", "typical": [220, 435], "error": "no fares on the Google Flights page", "checked": "2026-12-16T22:40", "low": 470}}, "last_check": "2026-12-16T22:49", "error": null, "running": false, "lineup": {"total": 1946, "picks": {"gua": "memorial", "atl": "mlk", "yul": "good", "sju": "pres"}}, "weekends": [{"id": "mlk", "name": "MLK Day", "out": "2027-01-15", "back": "2027-01-18"}, {"id": "pres", "name": "Presidents' Day", "out": "2027-02-12", "back": "2027-02-15"}, {"id": "good", "name": "Good Friday", "out": "2027-03-25", "back": "2027-03-28"}, {"id": "patriots", "name": "Patriots' Day", "out": "2027-04-16", "back": "2027-04-19"}, {"id": "memorial", "name": "Memorial Day", "out": "2027-05-28", "back": "2027-05-31"}], "ground": {"gua": {"mlk": 130, "pres": 130, "good": 130, "patriots": 130, "memorial": 130}, "atl": {"mlk": 220, "pres": 220, "good": 220, "patriots": 220, "memorial": 220}, "yul": {"mlk": 218, "pres": 213, "good": 218, "patriots": 218, "memorial": 218}, "sju": {"mlk": 174, "pres": 174, "good": 174, "patriots": 174, "memorial": 174}}, "every_minutes": 20.0, "next_check": null};
+</script>
+<script>
+const gf = (c, a, b) => "https://www.google.com/travel/flights?q=" + encodeURIComponent(`Flights from BOS to ${c} on ${a} through ${b}`);
+const kayak = (c, a, b) => `https://www.kayak.com/flights/BOS-${c}/${a}/${b}?sort=price_a`;
+const sky = (c, a, b) => `https://www.skyscanner.com/transport/flights/bos/${c.toLowerCase()}/${a.slice(2).replace(/-/g, "")}/${b.slice(2).replace(/-/g, "")}/`;
+const hw = city => "https://www.hostelworld.com/search?search_keywords=" + encodeURIComponent(city);
+const flix = (a, b, d) => `https://shop.flixbus.com/search?departureCity=${a}&arrivalCity=${b}&rideDate=${d.split("-").reverse().join(".")}&adult=1`;
+const booking = (city, a, b) => "https://www.booking.com/searchresults.html?" + new URLSearchParams({ ss: city, checkin: a, checkout: b, group_adults: 1, no_rooms: 1, nflt: "ht_id=203", order: "price" });
+const AIRLINES = { "American": "https://www.aa.com", "JetBlue": "https://www.jetblue.com", "Delta": "https://www.delta.com", "United": "https://www.united.com",
+  "Frontier": "https://www.flyfrontier.com", "Spirit": "https://www.spirit.com", "Southwest": "https://www.southwest.com", "Avianca": "https://www.avianca.com",
+  "Copa": "https://www.copaair.com", "Volaris": "https://www.volaris.com", "Sun Country Airlines": "https://www.suncountry.com", "Breeze": "https://www.flybreeze.com",
+  "Alaska": "https://www.alaskaair.com", "Porter": "https://www.flyporter.com", "Air Canada": "https://www.aircanada.com", "Allegiant": "https://www.allegiantair.com" };
+const BOS = "eeff627f-2fda-4e75-8468-783d47955b3a", MTL = "ed40f9b3-2cc3-4626-a951-834f789cf975";
+const day = (s, n = 0) => { const d = new Date(s + "T12:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); };
+
+const DESTS = {
+  gua: { name: "Guatemala (Antigua)", code: "GUA", iata: "GUA", city: "Antigua Guatemala", ticket: "Round-trip flight",
+    ground: [["Airport shuttles", 30], ["Hostel dorm, 3 nights × $20", 60], ["Food (street food + groceries)", 40]],
+    legs: w => [[day(w.out), "Fly BOS to GUA, shuttle to Antigua"], [`${day(w.out, 1)} – ${day(w.out, 2).split(",")[0]}`, "Antigua: volcano views, Cerro de la Cruz, markets"], [day(w.back), "Shuttle to the airport, fly home"]],
+    tip: "Dry season runs November to April. December, April and Holy Week (late March) are the priciest times to fly." },
+  atl: { name: "Atlanta", code: "ATL", iata: "ATL", city: "Atlanta", ticket: "Round-trip flight",
+    ground: [["MARTA", 10], ["Hostel dorm, 3 nights × $50", 150], ["Food", 60]],
+    legs: w => [[day(w.out), "Nonstop BOS to ATL, MARTA from the airport"], [`${day(w.out, 1)} – ${day(w.out, 2).split(",")[0]}`, "BeltLine, Ponce City Market, MLK National Historical Park"], [day(w.back), "Evening flight home"]],
+    tip: "March is usually the cheapest month to fly Boston to Atlanta (about $196 round trip on average). Easter weekend can push fares above that." },
+  yul: { name: "Montreal + Quebec City", code: "YUL · YQB", city: "Montreal", ticket: "FlixBus Boston ⇄ Montreal",
+    ground: [["Bus Montreal ⇄ Quebec City", 80], ["Metro", 10], ["Hostel dorms, 2 nights", 68], ["Food", 60]],
+    legs: (w, c) => { const [o, b] = (c && c.legs) || [{ time: "late" }, { time: "late" }];
+      return [[day(w.out), `${o.time === "late" ? "Late" : o.time} overnight FlixBus Boston to Montreal`], [day(w.out, 1), "Montreal, hostel night"], [day(w.out, 2), "Bus to Quebec City, hostel night"],
+              [day(w.back), `Back to Montreal, ${b.time === "late" ? "late" : b.time} overnight bus to Boston`], [day(w.back, 1), "Arrive Boston in the morning"]]; },
+    tip: "The overnight buses replace two hostel nights. Fares rise as seats sell. February dorms are a few dollars cheaper, but winter brings bus delays and Quebec's Winter Carnival prices." },
+  sju: { name: "San Juan", code: "SJU", iata: "SJU", city: "San Juan, Puerto Rico", ticket: "Round-trip flight",
+    ground: [["Airport transport", 20], ["Hostel dorm, 3 nights × $28", 84], ["Food", 70]],
+    legs: w => [[day(w.out), "Nonstop BOS to SJU"], [`${day(w.out, 1)} – ${day(w.out, 2).split(",")[0]}`, "Old San Juan, El Morro, Condado beach, Santurce murals"], [day(w.back), "Fly home"]],
+    tip: "No passport needed. Winter is peak season; May usually has the lowest fares from Boston (about $264 on average)." },
+};
+
+// Links that land on the cheapest option found, all leaving from Boston.
+function bookLinks(d, w, c) {
+  const T = DESTS[d], out = [];
+  if (T.iata) {
+    out.push([`Cheapest fare ${c && c.price != null ? usd(c.price) : ""} on Google Flights`, (c && c.url) || gf(T.iata, w.out, w.back), true]);
+    const air = c && c.airline && c.airline.split(", ").length === 1 && AIRLINES[c.airline];
+    if (air) out.push([`${c.airline} (book direct)`, air]);
+    out.push(["Kayak, cheapest first", kayak(T.iata, w.out, w.back)], ["Skyscanner", sky(T.iata, w.out, w.back)]);
+  } else {
+    const [o, b] = (c && c.legs) || [];
+    out.push([`Boston → Montreal bus${o ? ` ${o.time}, ${usd(o.price)}` : ""}`, flix(BOS, MTL, w.out), true], [`Montreal → Boston bus${b ? ` ${b.time}, ${usd(b.price)}` : ""}`, flix(MTL, BOS, w.back), true],
+             ["Quebec City hostels, cheapest first", booking("Quebec City", day0(w.out, 2), day0(w.out, 3))]);
+  }
+  const nights = d === "yul" ? [day0(w.out, 1), day0(w.out, 2)] : [w.out, w.back];
+  out.push([`${T.city.split(",")[0]} hostels, cheapest first`, booking(T.city, ...nights)], ["Hostelworld", hw(T.city)]);
+  return out;
+}
+const day0 = (s, n) => { const d = new Date(s + "T12:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const usd = n => n == null ? "—" : "$" + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ago = ts => { if (!ts) return "never"; const h = (Date.now() - new Date(ts)) / 36e5; return h < 1 ? "just now" : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const daysTo = s => Math.round((new Date(s + "T00:00") - today) / 864e5);
+
+function spark(hist) {
+  if (!hist || hist.length < 2) return "";
+  const p = hist.map(h => h[1]), lo = Math.min(...p), hi = Math.max(...p), W = 110, H = 30;
+  const pts = p.map((v, i) => `${(i / (p.length - 1) * W).toFixed(1)},${(hi === lo ? H / 2 : H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1)}`).join(" ");
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Price history, ${usd(lo)} to ${usd(hi)}"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+
+function render(S) {
+  const W = S.weekends.filter(w => daysTo(w.out) >= 0), picks = S.lineup.picks, cells = S.cells;
+  const cost = (d, w) => { const c = cells[`${d}:${w}`]; return c && c.price != null ? c.price + S.ground[d][w] : null; };
+  const byWeek = Object.fromEntries(Object.entries(picks).map(([d, w]) => [w, d]));
+  const wk = Object.fromEntries(S.weekends.map(w => [w.id, w]));
+
+  document.getElementById("total").firstChild.textContent = usd(S.lineup.total);
+  document.getElementById("lineup").innerHTML = W.map(w => {
+    const d = byWeek[w.id];
+    return `<div class="slot ${d ? "on" : "off"}"><span class="wk">${esc(w.name)} · ${day(w.out).replace(/^\w+, /, "")}</span>
+      <span class="dest">${d ? esc(DESTS[d].name) : "Free weekend"}</span>
+      <span class="amt">${d ? usd(cost(d, w.id)) : "$0"}</span></div>`;
+  }).join("");
+
+  const ids = Object.keys(DESTS);
+  document.getElementById("matrix").innerHTML = `<thead><tr><th scope="col">Trip</th>${W.map(w => `<th scope="col">${esc(w.name)}<small>${day(w.out)} – ${day(w.back)}</small></th>`).join("")}</tr></thead><tbody>` +
+    ids.map(d => {
+      const row = W.map(w => cost(d, w.id)), min = Math.min(...row.filter(v => v != null));
+      return `<tr><th scope="row">${esc(DESTS[d].name)}</th>${W.map((w, i) => {
+        const c = cells[`${d}:${w.id}`] || {}, v = row[i], pick = picks[d] === w.id;
+        if (v == null) return `<td class="na">${c.error ? `<span class="tag err" title="${esc(c.error)}">No fare</span>` : "Not checked yet"}</td>`;
+        return `<td class="cell${pick ? " pick" : ""}"><b>${usd(v)}</b><span><a href="${esc(bookLinks(d, w, c)[0][1])}" target="_blank" rel="noopener">${d === "yul" ? "bus" : "fare"} ${usd(c.price)}</a> · ${ago(c.checked)}</span><br>${pick ? '<span class="tag pick">In lineup</span> ' : ""}${v === min && !pick ? '<span class="tag low">Lowest for trip</span>' : ""}</td>`;
+      }).join("")}</tr>`;
+    }).join("") + "</tbody>";
+
+  const order = Object.entries(picks).map(([d, w]) => ({ d, w: wk[w], c: cells[`${d}:${w}`], total: cost(d, w) })).sort((a, b) => a.total - b.total);
+  document.getElementById("trips").innerHTML = order.map(({ d, w, c, total }, i) => {
+    const T = DESTS[d], n = daysTo(w.out);
+    const pill = n <= 45 ? `<span class="pill soon">${n} days · book now</span>` : `<span class="pill ok">${n} days away</span>`;
+    const low = c.low != null && c.price <= c.low;
+    const lvl = (c.level ? `Google Flights says prices are <b>${esc(c.level)}</b>${c.typical ? ` (typical ${usd(c.typical[0])}–${usd(c.typical[1])})` : ""}. ` : "") + (c.book_when ? `Cheapest time to book: ${esc(c.book_when)}. ` : "");
+    const detail = c.legs ? c.legs.map((l, j) => `${j ? "back" : "out"} ${l.time} → ${l.arrive.slice(11)} ${usd(l.price)}`).join(" · ")
+      : `${c.dep ? `Leaves BOS ${esc(c.dep)}, arrives ${esc(c.arr)} · ` : c.flights && c.flights.length ? esc(c.flights.map(f => `${f.no} ${f.from} ${(f.dep || "").slice(11)}`).join(" → ")) + " (outbound) · " : ""}${esc(c.airline || "")}${c.stops != null ? ` · ${c.stops ? c.stops + " stop" + (c.stops > 1 ? "s" : "") : "nonstop"}` : ""}${c.minutes ? ` · ${Math.floor(c.minutes / 60)}h ${c.minutes % 60}m` : ""}`;
+    const verdict = c.level === "low" || (low && (c.history || []).length > 2) ? '<span class="verdict good">Good time to book</span>'
+      : c.level === "high" ? '<span class="verdict bad">Above typical, watch it</span>' : "";
+    const g = T.ground.map(([k, v]) => [k, v]);
+    if (d === "yul") g[2] = [`Hostel dorms, 2 nights${w.out.slice(5, 7) === "02" ? " (Feb rates)" : ""}`, S.ground.yul[w.id] - 150];
+    return `<article class="trip">
+      <div class="top"><div><h3><span class="rank">#${i + 1}</span>${esc(T.name)}<span class="code">${esc(T.code)}</span></h3>
+        <div class="when">${esc(w.name)} · ${day(w.out)} – ${day(w.back)}</div></div>${pill}</div>
+      <div class="live"><div class="now">${usd(c.price)}<small>${esc(T.ticket.toLowerCase())} · lowest seen ${usd(c.low)}</small></div>${spark(c.history)}
+        <div class="meta">${detail} · checked ${ago(c.checked)}<br>${lvl}${verdict}</div></div>
+      <ol class="legs">${T.legs(w, c).map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join("")}</ol>
+      <table class="costs"><tr><td>${esc(T.ticket)} (live)</td><td class="n">${usd(c.price)}</td></tr>
+        ${g.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${usd(v)}</td></tr>`).join("")}
+        <tr class="sum"><td>Trip total</td><td class="n">${usd(total)}</td></tr></table>
+      <div class="book"><span class="eyebrow">Book the cheapest, from Boston</span><div class="links">${bookLinks(d, w, c).map(([l, h, main]) => `<a${main ? ' class="main"' : ""} href="${esc(h)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</div></div>
+      <p class="tip">${esc(T.tip)}</p>
+    </article>`;
+  }).join("") || '<p class="note">No prices yet. Run a check to build the lineup.</p>';
+
+  document.getElementById("order").innerHTML = [...order].sort((a, b) => a.w.out.localeCompare(b.w.out)).map(({ d, w, c }) => {
+    const n = daysTo(w.out), T = DESTS[d];
+    const why = n <= 45 ? "It's under 7 weeks away; book now."
+      : d === "yul" ? "Bus fares rise as seats sell; book soon and pick the student fare."
+      : c.level === "low" ? "The fare is low right now; book it."
+      : c.level === "high" ? "The fare is above typical; let the tracker watch for a drop."
+      : n <= 100 ? "Book within the next few weeks." : "It's far out; let the tracker watch for a drop.";
+    return `<li><b>${esc(T.name)}</b> (${esc(w.name)}). ${why}</li>`;
+  }).join("");
+
+  document.getElementById("status").textContent = (S.running ? "Checking prices… " : "") + `Last check ${ago(S.last_check)}` +
+    (S.every_minutes && !S.snapshot ? ` · rechecks every ${S.every_minutes} min${S.next_check && !S.running ? `, next at ${new Date(S.next_check).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}` : "") + (S.error ? ` · ${S.error}` : "") + (S.snapshot ? " · Saved snapshot; live updates need the local server." : "");
+}
+
+const btn = document.getElementById("check");
+async function load() {
+  try {
+    const r = await fetch("/api/trips", { cache: "no-store" });
+    if (!r.ok) throw 0;
+    const S = await r.json(); render(S); return S;
+  } catch {
+    if (window.SNAPSHOT) { render({ ...window.SNAPSHOT, snapshot: true }); }
+    else document.getElementById("status").textContent = "No price data. Start the local server: python3 server.py 8787";
+    btn.hidden = true;
+  }
+}
+btn.addEventListener("click", async () => {
+  btn.disabled = true;
+  const r = await fetch("/api/trips/check", { method: "POST" }).catch(() => null);
+  const code = r ? (await r.json()).code : "offline";
+  if (code === "cooldown") document.getElementById("status").textContent = "Checked in the last 5 minutes; try again shortly.";
+  const poll = setInterval(async () => { const S = await load(); if (!S || !S.running) { clearInterval(poll); btn.disabled = false; } }, 5000);
+});
+load();
+setInterval(() => { if (!document.hidden && !btn.hidden) load(); }, 120000);
+</script>
+
+</body></html>

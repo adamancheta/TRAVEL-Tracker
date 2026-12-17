@@ -1,0 +1,604 @@
+{
+ "cells": {
+  "gua:mlk": {
+   "history": [
+    [
+     "2026-12-16T22:37",
+     533
+    ]
+   ],
+   "price": 533,
+   "airline": "American",
+   "stops": 2,
+   "minutes": 1083,
+   "level": "typical",
+   "typical": [
+    245,
+    770
+   ],
+   "error": "no fares on the Google Flights page",
+   "checked": "2026-12-16T22:37",
+   "low": 533
+  },
+  "atl:good": {
+   "history": [
+    [
+     "2026-12-16T22:37",
+     334
+    ],
+    [
+     "2026-12-16T22:48",
+     334
+    ]
+   ],
+   "price": 334,
+   "airline": "Frontier",
+   "stops": 1,
+   "minutes": 1707,
+   "level": "high",
+   "typical": null,
+   "error": null,
+   "checked": "2026-12-16T22:48",
+   "low": 334,
+   "dep": "10:24 AM",
+   "arr": "2:51 PM",
+   "book_when": "later, Jan 3 \u2013 Mar 11 Prices are currently high",
+   "flights": null,
+   "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTAzLTI1agcIARIDQk9TcgcIARIDQVRMGh4SCjIwMjctMDMtMjhqBwgBEgNBVExyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD"
+  },
+  "sju:memorial": {
+   "history": [
+    [
+     "2026-12-16T22:37",
+     520
+    ]
+   ],
+   "price": 520,
+   "airline": "Frontier",
+   "stops": 0,
+   "minutes": 243,
+   "level": "high",
+   "typical": [
+    210,
+    445
+   ],
+   "error": "no fares on the Google Flights page",
+   "checked": "2026-12-16T22:37",
+   "low": 520
+  },
+  "yul:mlk": {
+   "history": [
+    [
+     "2026-12-16T22:38",
+     133.98
+    ],
+    [
+     "2026-12-16T22:40",
+     133.98
+    ],
+    [
+     "2026-12-16T22:44",
+     133.98
+    ],
+    [
+     "2026-12-16T22:44",
+     133.98
+    ],
+    [
+     "2026-12-16T22:44",
+     133.98
+    ],
+    [
+     "2026-12-16T22:49",
+     133.98
+    ]
+   ],
+   "price": 133.98,
+   "legs": [
+    {
+     "time": "23:45",
+     "arrive": "2027-01-16T07:20",
+     "price": 65.99
+    },
+    {
+     "time": "23:30",
+     "arrive": "2027-01-19T07:35",
+     "price": 67.99
+    }
+   ],
+   "airline": "FlixBus",
+   "stops": 0,
+   "error": null,
+   "checked": "2026-12-16T22:49",
+   "low": 133.98
+  },
+  "yul:pres": {
+   "history": [
+    [
+     "2026-12-16T22:38",
+     173.98
+    ],
+    [
+     "2026-12-16T22:40",
+     173.98
+    ],
+    [
+     "2026-12-16T22:44",
+     173.98
+    ],
+    [
+     "2026-12-16T22:44",
+     173.98
+    ],
+    [
+     "2026-12-16T22:44",
+     173.98
+    ],
+    [
+     "2026-12-16T22:49",
+     173.98
+    ]
+   ],
+   "price": 173.98,
+   "legs": [
+    {
+     "time": "23:45",
+     "arrive": "2027-02-13T07:20",
+     "price": 86.99
+    },
+    {
+     "time": "23:30",
+     "arrive": "2027-02-16T07:35",
+     "price": 86.99
+    }
+   ],
+   "airline": "FlixBus",
+   "stops": 0,
+   "error": null,
+   "checked": "2026-12-16T22:49",
+   "low": 173.98
+  },
+  "yul:good": {
+   "history": [
+    [
+     "2026-12-16T22:38",
+     135.98
+    ],
+    [
+     "2026-12-16T22:40",
+     135.98
+    ],
+    [
+     "2026-12-16T22:44",
+     135.98
+    ],
+    [
+     "2026-12-16T22:44",
+     135.98
+    ],
+    [
+     "2026-12-16T22:45",
+     135.98
+    ],
+    [
+     "2026-12-16T22:48",
+     135.98
+    ]
+   ],
+   "price": 135.98,
+   "legs": [
+    {
+     "time": "23:45",
+     "arrive": "2027-03-26T07:20",
+     "price": 65.99
+    },
+    {
+     "time": "23:30",
+     "arrive": "2027-03-29T07:35",
+     "price": 69.99
+    }
+   ],
+   "airline": "FlixBus",
+   "stops": 0,
+   "error": null,
+   "checked": "2026-12-16T22:48",
+   "low": 135.98
+  },
+  "yul:patriots": {
+   "history": [
+    [
+     "2026-12-16T22:39",
+     144.98
+    ],
+    [
+     "2026-12-16T22:40",
+     144.98
+    ],
+    [
+     "2026-12-16T22:44",
+     144.98
+    ],
+    [
+     "2026-12-16T22:44",
+     144.98
+    ],
+    [
+     "2026-12-16T22:45",
+     144.98
+    ],
+    [
+     "2026-12-16T22:49",
+     144.98
+    ]
+   ],
+   "price": 144.98,
+   "legs": [
+    {
+     "time": "23:45",
+     "arrive": "2027-04-17T07:20",
+     "price": 69.99
+    },
+    {
+     "time": "23:30",
+     "arrive": "2027-04-20T07:35",
+     "price": 74.99
+    }
+   ],
+   "airline": "FlixBus",
+   "stops": 0,
+   "error": null,
+   "checked": "2026-12-16T22:49",
+   "low": 144.98
+  },
+  "yul:memorial": {
+   "history": [
+    [
+     "2026-12-16T22:39",
+     151.98
+    ],
+    [
+     "2026-12-16T22:40",
+     151.98
+    ],
+    [
+     "2026-12-16T22:44",
+     151.98
+    ],
+    [
+     "2026-12-16T22:44",
+     151.98
+    ],
+    [
+     "2026-12-16T22:45",
+     151.98
+    ],
+    [
+     "2026-12-16T22:49",
+     151.98
+    ]
+   ],
+   "price": 151.98,
+   "legs": [
+    {
+     "time": "23:45",
+     "arrive": "2027-05-29T07:20",
+     "price": 81.99
+    },
+    {
+     "time": "23:30",
+     "arrive": "2027-06-01T07:35",
+     "price": 69.99
+    }
+   ],
+   "airline": "FlixBus",
+   "stops": 0,
+   "error": null,
+   "checked": "2026-12-16T22:49",
+   "low": 151.98
+  },
+  "gua:pres": {
+   "history": [
+    [
+     "2026-12-16T22:39",
+     599
+    ]
+   ],
+   "price": 599,
+   "airline": "United",
+   "stops": 2,
+   "minutes": 894,
+   "level": "high",
+   "typical": [
+    240,
+    475
+   ],
+   "error": "no fares on the Google Flights page",
+   "checked": "2026-12-16T22:39",
+   "low": 599
+  },
+  "gua:good": {
+   "history": [
+    [
+     "2026-12-16T22:48",
+     614
+    ]
+   ],
+   "error": null,
+   "checked": "2026-12-16T22:48",
+   "price": 614,
+   "airline": "Delta",
+   "stops": 1,
+   "minutes": 1110,
+   "dep": "8:20 PM",
+   "arr": "12:50 PM",
+   "level": "typical",
+   "book_when": null,
+   "typical": null,
+   "flights": null,
+   "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTAzLTI1agcIARIDQk9TcgcIARIDR1VBGh4SCjIwMjctMDMtMjhqBwgBEgNHVUFyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD",
+   "low": 614
+  },
+  "gua:patriots": {
+   "history": [],
+   "error": "no fares on the Google Flights page",
+   "checked": "2026-12-16T22:39"
+  },
+  "gua:memorial": {
+   "history": [
+    [
+     "2026-12-16T22:39",
+     392
+    ],
+    [
+     "2026-12-16T22:44",
+     392
+    ],
+    [
+     "2026-12-16T22:44",
+     392
+    ],
+    [
+     "2026-12-16T22:48",
+     392
+    ],
+    [
+     "2026-12-16T22:50",
+     392
+    ]
+   ],
+   "price": 392,
+   "airline": "Avianca. Operated by Taca International Airlines - Taca, Taca International Airlines - Taca",
+   "stops": 1,
+   "minutes": 500,
+   "level": "typical",
+   "typical": null,
+   "error": null,
+   "checked": "2026-12-16T22:50",
+   "low": 392,
+   "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTA1LTI4agcIARIDQk9TcgcIARIDR1VBGh4SCjIwMjctMDUtMzFqBwgBEgNHVUFyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD",
+   "flights": null,
+   "dep": "4:50 PM",
+   "arr": "11:10 PM",
+   "book_when": null
+  },
+  "atl:mlk": {
+   "history": [
+    [
+     "2026-12-16T22:39",
+     248
+    ],
+    [
+     "2026-12-16T22:44",
+     248
+    ],
+    [
+     "2026-12-16T22:44",
+     248
+    ]
+   ],
+   "price": 248,
+   "airline": "Frontier",
+   "stops": 0,
+   "minutes": 195,
+   "level": "typical",
+   "typical": [
+    75,
+    310
+   ],
+   "error": "no fares on the Google Flights page",
+   "checked": "2026-12-16T22:44",
+   "low": 248,
+   "url": "https://www.google.com/travel/flights?hl=en&gl=us&curr=USD&tfs=CBwQAhoeEgoyMDI3LTAxLTE1agcIARIDQk9TcgcIARIDQVRMGh4SCjIwMjctMDEtMThqBwgBEgNBVExyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ",
+   "flights": [
+    {
+     "no": "F9 1773",
+     "from": "BOS",
+     "dep": "2027-01-15 08:30",
+     "to": "ATL",
+     "arr": "2027-01-15 11:45",
+     "airline": "Frontier"
+    }
+   ]
+  },
+  "atl:pres": {
+   "history": [
+    [
+     "2026-12-16T22:39",
+     349
+    ],
+    [
+     "2026-12-16T22:48",
+     349
+    ]
+   ],
+   "price": 349,
+   "airline": "Frontier",
+   "stops": 0,
+   "minutes": 195,
+   "level": "high",
+   "typical": null,
+   "error": null,
+   "checked": "2026-12-16T22:48",
+   "low": 349,
+   "dep": "8:44 AM",
+   "arr": "11:59 AM",
+   "book_when": null,
+   "flights": null,
+   "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTAyLTEyagcIARIDQk9TcgcIARIDQVRMGh4SCjIwMjctMDItMTVqBwgBEgNBVExyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD"
+  },
+  "atl:patriots": {
+   "history": [
+    [
+     "2026-12-16T22:40",
+     415
+    ],
+    [
+     "2026-12-16T22:48",
+     483
+    ]
+   ],
+   "price": 483,
+   "airline": "Frontier",
+   "stops": 0,
+   "minutes": 179,
+   "level": "high",
+   "typical": null,
+   "error": null,
+   "checked": "2026-12-16T22:48",
+   "low": 415,
+   "dep": "9:46 AM",
+   "arr": "12:45 PM",
+   "book_when": "later, Jan 15 \u2013 Mar 6 Prices are currently high",
+   "flights": null,
+   "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTA0LTE2agcIARIDQk9TcgcIARIDQVRMGh4SCjIwMjctMDQtMTlqBwgBEgNBVExyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD"
+  },
+  "atl:memorial": {
+   "history": [
+    [
+     "2026-12-16T22:40",
+     368
+    ],
+    [
+     "2026-12-16T22:48",
+     368
+    ]
+   ],
+   "price": 368,
+   "airline": "Frontier",
+   "stops": 0,
+   "minutes": 179,
+   "level": "high",
+   "typical": null,
+   "error": null,
+   "checked": "2026-12-16T22:48",
+   "low": 368,
+   "dep": "9:46 AM",
+   "arr": "12:45 PM",
+   "book_when": "later, Feb 2 \u2013 May 3 Prices are currently high",
+   "flights": null,
+   "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTA1LTI4agcIARIDQk9TcgcIARIDQVRMGh4SCjIwMjctMDUtMzFqBwgBEgNBVExyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD"
+  },
+  "sju:mlk": {
+   "history": [
+    [
+     "2026-12-16T22:40",
+     347
+    ]
+   ],
+   "price": 347,
+   "airline": "American",
+   "stops": 2,
+   "minutes": 1175,
+   "level": "typical",
+   "typical": [
+    180,
+    465
+   ],
+   "error": "no fares on the Google Flights page",
+   "checked": "2026-12-16T22:40",
+   "low": 347
+  },
+  "sju:pres": {
+   "history": [
+    [
+     "2026-12-16T22:40",
+     428
+    ],
+    [
+     "2026-12-16T22:44",
+     428
+    ],
+    [
+     "2026-12-16T22:44",
+     428
+    ],
+    [
+     "2026-12-16T22:48",
+     428
+    ]
+   ],
+   "price": 428,
+   "airline": "American",
+   "stops": 2,
+   "minutes": 1074,
+   "level": "high",
+   "typical": null,
+   "error": null,
+   "checked": "2026-12-16T22:48",
+   "low": 428,
+   "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTAyLTEyagcIARIDQk9TcgcIARIDU0pVGh4SCjIwMjctMDItMTVqBwgBEgNTSlVyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD",
+   "flights": null,
+   "dep": "5:28 PM",
+   "arr": "12:22 PM",
+   "book_when": null
+  },
+  "sju:good": {
+   "history": [
+    [
+     "2026-12-16T22:40",
+     443
+    ],
+    [
+     "2026-12-16T22:49",
+     443
+    ]
+   ],
+   "price": 443,
+   "airline": "Frontier",
+   "stops": 1,
+   "minutes": 926,
+   "level": "typical",
+   "typical": null,
+   "error": null,
+   "checked": "2026-12-16T22:49",
+   "low": 443,
+   "dep": "10:24 AM",
+   "arr": "1:50 AM",
+   "book_when": null,
+   "flights": null,
+   "url": "https://www.google.com/travel/flights?tfs=CBwQAhoeEgoyMDI3LTAzLTI1agcIARIDQk9TcgcIARIDU0pVGh4SCjIwMjctMDMtMjhqBwgBEgNTSlVyBwgBEgNCT1NAAUgBcAGYAQE&tfu=EgIIAQ&hl=en&gl=us&curr=USD"
+  },
+  "sju:patriots": {
+   "history": [
+    [
+     "2026-12-16T22:40",
+     470
+    ]
+   ],
+   "price": 470,
+   "airline": "American",
+   "stops": 2,
+   "minutes": 971,
+   "level": "high",
+   "typical": [
+    220,
+    435
+   ],
+   "error": "no fares on the Google Flights page",
+   "checked": "2026-12-16T22:40",
+   "low": 470
+  }
+ },
+ "last_check": "2026-12-16T22:50",
+ "error": "blocked: Google showed a verification page; retrying in 40 min"
+}
